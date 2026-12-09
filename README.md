@@ -1,0 +1,153 @@
+# Eventora
+
+**Thoughtful events. Lasting connections.**
+
+An organization-owned event workspace: create an event, design its public page, configure a registration form and free tickets, publish, and manage participants. Built for the Addon Shareware hiring assignment dated 8 December 2026.
+
+All application source, configuration, scripts and tests use **JavaScript and JSX**, following the user's later instruction. Zod provides shared runtime validation. There are no TypeScript application files or compilation steps.
+
+![Eventora organizer workspace](docs/screenshots/dashboard.png)
+
+## Run locally
+
+Prerequisites: Node.js 24 LTS and npm. A MongoDB **replica set** is required for registration transactions. A standalone MongoDB server cannot execute the registration workflow.
+
+```powershell
+npm ci
+npm run db:local
+```
+
+Keep that terminal open. The local helper downloads a MongoDB binary on first use, starts a **persistent, local development replica set** on port 27017, and creates an ignored `apps/api/.env` with random session and demo secrets if the file does not already exist. The first download can take several minutes. It uses the dedicated `eventora_demo` database and stores local data under `.local/mongodb`. Do not run it against an occupied MongoDB port.
+
+In another terminal at the repository root:
+
+```powershell
+npm run seed
+npm run dev
+```
+
+Open **http://127.0.0.1:5173**. API: http://127.0.0.1:4100/api/v1/health. Interactive API documentation through the same-origin proxy: http://127.0.0.1:5173/api/docs.
+
+The seed writes credentials to **`.local/demo-access.txt`**, which is ignored by Git. The demo organization email is `hello@eventora.demo`; the password is generated locally or comes from `DEMO_PASSWORD`. Read the file locally; do not publish its contents. The public sample is `/event/design-matters-summit-demo`.
+
+The seed is idempotent and never sends email. It adds six fictional events and 142 fictional participants in a dedicated demo database. Existing configuration is retained on reruns, while allocation counters are reconciled with actual registrations. Demo participants use undeliverable `.invalid` addresses. The dashboard queries these database records; no metrics or growth figures are fabricated in the UI.
+
+### Use Docker instead
+
+Stop the local helper first. With Docker Desktop running:
+
+```powershell
+docker compose up -d --wait
+Copy-Item apps/api/.env.example apps/api/.env
+```
+
+Set a random `JWT_SECRET` with at least 32 characters, and use `mongodb://127.0.0.1:27017/eventora_demo?replicaSet=rs0`. To seed, set `SEED_DEMO=true` and a unique `DEMO_PASSWORD`. The Compose health check initializes the single-node replica set. Its advertised address is for applications running on the host. This development Compose file is not a production MongoDB configuration.
+
+Mailpit's sandbox inbox is http://127.0.0.1:8025. Set `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, and leave SMTP credentials empty to exercise email delivery locally. Mailpit accepts messages without sending to actual recipients.
+
+### External integrations
+
+- **Email:** configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`. With no SMTP server, registration still succeeds and the UI reports that confirmation email is unavailable. Retry from the participant row or run `npm run email:retry`.
+- **Images:** configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. Upload JPEG/PNG/WebP images up to 5 MB. Signature checks and Cloudinary image decoding limit accepted content. HTTPS image URLs work independently of Cloudinary. SVG uploads and arbitrary file types are rejected.
+- Environment reference: [apps/api/.env.example](apps/api/.env.example), [apps/web/.env.example](apps/web/.env.example). Never expose server secrets through a `VITE_` variable.
+
+## Product workflow
+
+1. Sign up with organization name, email, phone and password; add a logo/description during signup or profile setup.
+2. Create an event with the three-step wizard. Save incomplete details as a draft.
+3. Design the landing page: add any of ten section types, edit headings and content, upload images, change template, accent and typography, duplicate/remove/reorder sections. Use drag handles, keyboard dragging, or up/down buttons.
+4. Build the form with short/long text, email, phone, number, dropdown, radio, checkbox and date fields. Presets and min/max rules are available. Full name and email remain required identity fields.
+5. Add free ticket categories, overall capacity and optional opening/closing dates.
+6. Preview the saved page privately, publish and share its human-readable URL.
+7. Visitors choose a category and register. A confirmation screen displays the actual email status and a downloadable QR ticket.
+8. Search, filter, sort and paginate participants, inspect their submitted answers, and export the complete filtered result to CSV.
+
+Saving is explicit. Unsaved edits prompt before in-app navigation and browser departure. Revision checks reject stale saves. Publication and registration availability are independent. Cancellation retains records; deletion is disallowed once participants exist.
+
+![Visual landing editor](docs/screenshots/landing-builder.png)
+
+![Registration form builder](docs/screenshots/form-builder.png)
+
+## Stack and structure
+
+| Choice                                              | Reason                                                                                                                 |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| React, Vite, React Router                           | Fast iteration, nested event navigation and lazy editor routes                                                         |
+| Tailwind CSS, shadcn-style Radix primitives, Lucide | Shared button patterns, accessible dialogs, coherent responsive styling                                                |
+| TanStack Query                                      | Server caching, cancellation, invalidation and mutation states                                                         |
+| React Hook Form + shared Zod contracts              | Consistent configured-form validation in the browser and API                                                           |
+| dnd-kit                                             | Pointer/keyboard reordering with explicit button alternatives                                                          |
+| Recharts                                            | Database-driven 30-day registration trends                                                                             |
+| Express 5, Mongoose, MongoDB                        | A modular monolith with bounded embedded configuration, indexed independent participants and transactional allocations |
+| JWT, bcrypt, HttpOnly rotating refresh cookies      | Short-lived access, secure password storage and revocable sessions                                                     |
+| Nodemailer outbox, Cloudinary                       | Delivery after commit and externally managed image transformations                                                     |
+| Vitest, Supertest, Playwright                       | Business-contract, database-security/race and browser-workflow verification                                            |
+
+```text
+apps/api/src/
+  config/ database/ errors/ middleware/ integrations/ utils/
+  modules/auth/ organizations/ events/ tickets/
+  modules/registrations/ participants/ analytics/ public-events/ media/
+apps/web/src/
+  app/ layouts/ providers/ hooks/ lib/ styles/
+  components/ui/ common/
+  features/auth/ dashboard/ events/ landing-builder/ form-builder/
+  features/tickets/ participants/ organizations/ public-events/ analytics/
+packages/shared/src/       # Runtime contracts and definition-driven validation
+tests/e2e/                # Isolated full-stack browser tests
+docs/                     # Architecture, API, evidence, screenshots and walkthrough
+```
+
+Architecture decisions and relationship diagram: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). API contracts: [docs/API.md](docs/API.md). Requirement tracking: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
+
+### Data integrity and security
+
+Organizations own sessions and events. Ticket categories, registrations and delivery records are independent collections. Events embed bounded landing and form definitions. Stable section/field IDs survive reorder and label edits. Each registration stores immutable field labels, types and submitted values, plus event and ticket snapshots.
+
+Every private resource query, mutation, aggregation and export is tenant-scoped. Unknown client organization IDs do not affect ownership. Registration uses sequential transaction operations to conditionally allocate the event and ticket category, create a participant and queue delivery. Unique normalized event/email and event/idempotency-key indexes protect retries and duplicates.
+
+Access tokens are stored in memory. Refresh tokens are hashed at rest and rotated in HttpOnly cookies. Live-session checks revoke existing access tokens on logout. Exact origin checks and matching cookie/header CSRF tokens protect writes, including public registration. Web Locks serialize browser refresh requests across tabs. Logs omit request bodies, authorization, cookies and QR secrets. React escapes plain text; no custom HTML or executable page configuration is supported. All queries are assembled from whitelisted, validated scalar values; search text is escaped. CSV cells escape quotes and prefix formula-like values.
+
+## Quality checks
+
+```powershell
+npm run lint
+npm run format:check
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+npm audit --audit-level=moderate
+```
+
+API tests create their own temporary MongoDB replica set. E2E tests start an isolated test API on 4101 and frontend on 5174, create their own organization, and cover signup → event creation → landing/template/reorder edits → custom form → free tickets → publication → visitor registration/QR → participant inspection/search/CSV. They also exercise unsaved changes and 360, 390, 768, 1024 and 1440 widths. Test processes do not use the local demo database.
+
+Production build validates every API JavaScript file with `node --check`, validates the shared package syntax and builds Vite. No TypeScript tooling is needed. `.github/workflows/ci.yml` runs checks on GitHub; a local pass does not mean hosted CI has run.
+
+## Deployment preparation
+
+Use Node 24 LTS for the API and a managed MongoDB Atlas replica set. Set production `NODE_ENV=production`, `WEB_URL=https://your-domain`, a unique `JWT_SECRET`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=lax`, and `TRUST_PROXY` to the exact trusted proxy hop count. Configure SMTP and Cloudinary as needed. Back up the database and monitor API health and delivery failures.
+
+Preferred topology: serve `apps/web/dist` and proxy `/api` to the Node process on the **same origin**. Run `npm ci`, `npm run build`, then `npm start -w @eventora/api`. Use a process supervisor or container. [docs/nginx.conf.example](docs/nginx.conf.example) demonstrates SPA fallback and API forwarding; supply your real domain and HTTPS certificate configuration. Build the API image from repository root with `docker build -f apps/api/Dockerfile -t eventora-api .`.
+
+For Vercel/Netlify frontend plus Render/Railway backend, configure a frontend `/api/*` rewrite to the backend. Keep the browser-facing origin consistent and set `WEB_URL` to that frontend origin. A direct cross-site API requires `VITE_API_URL`, CORS, `SameSite=None`, secure cookies and browser third-party-cookie compatibility; the same-origin rewrite is preferable. Static hosting must fall back to `index.html` for application routes. Client-managed metadata does not guarantee social-crawler previews; server-rendered OG tags are not implemented.
+
+API startup waits for declared model indexes before listening. For a large production database, manage index rollout through a deployment migration job. Configure a scheduled `npm run email:retry` job for pending/failed confirmations. Registration correctness depends on a replica set and unique indexes, not on a browser refresh interval. In-memory rate limits are per process; use an appropriate shared store if horizontally scaling. Transaction conflicts intentionally serialize allocations on a single event; very high-throughput ticket drops need separate load testing and design work.
+
+No cloud deployment, public repository, Git push or submission has been performed by this local implementation.
+
+## Scope and assumptions
+
+- One authenticated account per organization; team invitations and participant accounts are out of scope.
+- One normalized email per event; the same email can register for other events. Public registration requires email so confirmation has a destination.
+- Date filters and charts use UTC. Event configuration stores UTC timestamps and an explicit display timezone.
+- Registration ends at the earlier of its configured closing time, event end, capacity exhaustion or manual closure.
+- No payment gateway: every ticket is free.
+- Included bonuses: drag-and-drop, two distinct templates, analytics charts, custom field validation, QR ticket downloads and automated tests.
+- Deferred bonuses: platform-admin login/deactivation/takedown, participant file-upload fields, promotional video/gallery. Core organization image uploads are implemented, with external-provider verification recorded separately.
+- No password recovery, email ownership verification, organization teams, staff QR check-in, consent automation or cancellation notification service.
+- The QR token is a private ticket-view credential; it is not an anti-sharing check-in system.
+- No autosave; explicit saves show dirty/pending/saved states and revision conflicts.
+- No claims of complete WCAG conformance, inbox arrival, external-provider success, cloud deployment readiness or high-load performance without their respective verification.
+
+See [docs/VERIFICATION.md](docs/VERIFICATION.md) for actual executed evidence and current limits. The submission demo script is [docs/DEMO.md](docs/DEMO.md); recording and uploading a Loom/YouTube video remain a submission task.

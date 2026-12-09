@@ -26,7 +26,7 @@
   --brand-dark: #4938c5;
   --brand-soft: #f0edff;
   --ink: #242430;
-  --muted: #747381;
+  --muted: #6e6b77;
   --border: #e8e7ef;
   --surface: #fff;
   --radius: 10px;
@@ -138,7 +138,7 @@ select {
 }
 input::placeholder,
 textarea::placeholder {
-  color: #746d7d;
+  color: #686170;
 }
 textarea {
   resize: vertical;
@@ -228,7 +228,7 @@ label.upload-button:focus-within {
 }
 .text-dot {
   padding: 0 7px;
-  color: #746d7d;
+  color: #686170;
 }
 .preserve-lines {
   white-space: pre-line;
@@ -534,7 +534,7 @@ label.upload-button:focus-within {
 .profile small {
   display: block;
   font-size: 10px;
-  color: #746d7d;
+  color: #686170;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -560,12 +560,12 @@ label.upload-button:focus-within {
   color: #625b6d;
 }
 .topbar-divider {
-  color: #746d7d;
+  color: #686170;
   margin: 0 6px;
 }
 .topbar-note {
   font-size: 11px;
-  color: #746d7d;
+  color: #686170;
 }
 .main-content {
   padding: 35px 36px 48px;
@@ -579,7 +579,7 @@ label.upload-button:focus-within {
   border-top: 1px solid var(--border);
   padding: 22px 36px;
   font-size: 11px;
-  color: #746d7d;
+  color: #686170;
 }
 .page-heading {
   display: flex;
@@ -666,7 +666,7 @@ label.upload-button:focus-within {
   gap: 8px;
 }
 .metric .row-between svg {
-  color: #746d7d;
+  color: #686170;
   width: 16px;
 }
 .metric > strong {
@@ -679,7 +679,7 @@ label.upload-button:focus-within {
 }
 .metric > small {
   font-size: 10px;
-  color: #746d7d;
+  color: #686170;
 }
 .metrics-three {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -713,7 +713,7 @@ label.upload-button:focus-within {
 .chart-empty {
   font-size: 11px;
   text-align: center;
-  color: #746d7d;
+  color: #686170;
   margin-top: 3px;
 }
 .getting-started {
@@ -782,7 +782,7 @@ label.upload-button:focus-within {
 .mini-window-content > span {
   font-family: Georgia, serif;
   font-size: 16px;
-  color: #7f6a9f;
+  color: #75618f;
 }
 .mini-lines {
   height: 3px;
@@ -967,17 +967,17 @@ label.upload-button:focus-within {
 .status-sent,
 .status-confirmed {
   background: #ebf5ee;
-  color: #408266;
+  color: #327052;
 }
 .status-draft,
 .status-pending {
   background: #f4f1e8;
-  color: #978143;
+  color: #756128;
 }
 .status-cancelled,
 .status-failed {
   background: #faecee;
-  color: #b45665;
+  color: #9f3c50;
 }
 .status-unpublished,
 .status-closed {
@@ -1009,7 +1009,7 @@ label.upload-button:focus-within {
 }
 .event-meta svg {
   width: 12px;
-  color: #746d7d;
+  color: #686170;
 }
 .event-card-footer {
   border-top: 1px solid #f0edf3;
@@ -1094,9 +1094,9 @@ label.upload-button:focus-within {
 .search-input svg {
   position: absolute;
   left: 12px;
-  color: #746d7d;
+  color: #686170;
 }
-.search-input input:not([type='checkbox']) {
+.search-input input:not([type='checkbox']):not([type='radio']):not([type='color']) {
   padding-left: 36px;
   min-height: 38px;
   font-size: 12px;
@@ -1149,7 +1149,7 @@ table {
 }
 thead {
   background: #fcfbfe;
-  color: #746d7d;
+  color: #686170;
   font-size: 10px;
   font-weight: 500;
 }
@@ -1197,7 +1197,7 @@ td > small {
 .person-cell small {
   display: block;
   font-size: 10px;
-  color: #746d7d;
+  color: #686170;
   margin-top: 2px;
 }
 .table-link {
@@ -1225,7 +1225,7 @@ td > small {
   line-height: 1.4;
 }
 .required {
-  color: #746d7d;
+  color: #686170;
   font-weight: 400;
 }
 .field small {
@@ -1281,7 +1281,7 @@ td > small {
   gap: 11px;
   font-size: 12px;
   padding: 22px 4px;
-  color: #746d7d;
+  color: #686170;
   align-items: flex-start;
 }
 .info-note p {
@@ -1377,7 +1377,7 @@ td > small {
   width: 35px;
   height: 35px;
   border: 1px solid #e5dce9;
-  color: #746d7d;
+  color: #686170;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -1385,13 +1385,13 @@ td > small {
 }
 .wizard-step strong {
   font-size: 13px;
-  color: #746d7d;
+  color: #686170;
   display: block;
 }
 .wizard-step small {
   display: block;
   font-size: 11px;
-  color: #746d7d;
+  color: #686170;
   margin-top: 4px;
 }
 .wizard-step.active > span {
@@ -1421,7 +1421,7 @@ td > small {
   font-size: 11px;
   line-height: 1.9;
   margin-top: 7px;
-  color: #746d7d;
+  color: #686170;
 }
 .wizard-panel .panel-heading {
   border-bottom: 1px solid var(--border);
@@ -1432,7 +1432,7 @@ td > small {
 }
 .wizard-panel .small-kicker {
   font-size: 10px;
-  color: #746d7d;
+  color: #686170;
 }
 .wizard-panel .panel-body {
   padding: 28px;
@@ -1451,7 +1451,7 @@ td > small {
 .event-heading p {
   font-size: 12px;
   margin-top: 8px;
-  color: #746d7d;
+  color: #686170;
 }
 .event-heading .status {
   font-size: 11px;
@@ -1466,7 +1466,7 @@ td > small {
 }
 .event-tabs a {
   font-size: 12px;
-  color: #746d7d;
+  color: #686170;
   padding: 13px 0;
   border-bottom: 2px solid transparent;
 }
@@ -1516,7 +1516,7 @@ td > small {
   overflow-wrap: anywhere;
 }
 .event-summary p svg {
-  color: #746d7d;
+  color: #686170;
   margin-top: 1px;
 }
 .event-summary small {
@@ -1548,12 +1548,12 @@ td > small {
 }
 .setup-list > a > svg {
   margin-left: auto;
-  color: #746d7d;
+  color: #686170;
   width: 17px;
 }
 .setup-check {
   border: 1px solid #e3d7ee;
-  color: #746d7d;
+  color: #686170;
   display: grid;
   place-items: center;
   width: 25px;
@@ -1562,7 +1562,7 @@ td > small {
   flex-shrink: 0;
 }
 .setup-check.done {
-  color: #746d7d;
+  color: #686170;
   background: #eef5f0;
   border-color: #e2eee5;
 }
@@ -1576,7 +1576,7 @@ td > small {
   display: block;
   font-size: 11px;
   margin-top: 4px;
-  color: #746d7d;
+  color: #686170;
 }
 .ticket-breakdown {
   padding: 3px 24px 24px;
@@ -1585,7 +1585,7 @@ td > small {
 }
 .ticket-breakdown .row-between {
   font-size: 12px;
-  color: #746d7d;
+  color: #686170;
 }
 .ticket-breakdown strong {
   font-weight: 500;
@@ -1644,7 +1644,7 @@ progress::-moz-progress-bar {
 }
 .save-status {
   font-size: 11px;
-  color: #746d7d;
+  color: #686170;
   display: block;
   margin-top: 5px;
 }
@@ -1693,17 +1693,17 @@ progress::-moz-progress-bar {
 }
 .editor-pane-title > span {
   font-size: 10px;
-  color: #746d7d;
+  color: #686170;
 }
 .editor-pane-title > svg {
-  color: #746d7d;
+  color: #686170;
 }
 .theme-select {
   display: flex;
   gap: 8px;
   align-items: center;
   font-size: 11px;
-  color: #746d7d;
+  color: #686170;
   padding: 12px 15px;
   margin: 12px 8px;
   border: 1px solid #e9def1;
@@ -1736,7 +1736,7 @@ progress::-moz-progress-bar {
   display: grid;
   place-items: center;
   padding: 5px 0 5px 3px;
-  color: #746d7d;
+  color: #686170;
   cursor: grab;
   touch-action: none;
   width: 19px;
@@ -1778,7 +1778,7 @@ progress::-moz-progress-bar {
 .section-type-icon {
   display: grid;
   place-items: center;
-  color: #746d7d;
+  color: #686170;
 }
 .reorder-buttons {
   display: flex;
@@ -1805,7 +1805,7 @@ progress::-moz-progress-bar {
 .editor-tip {
   font-size: 10px;
   line-height: 1.9;
-  color: #746d7d;
+  color: #686170;
   padding: 7px 15px;
 }
 .editor-canvas {
@@ -1828,7 +1828,7 @@ progress::-moz-progress-bar {
   gap: 6px;
   margin: 0 auto;
   max-width: 960px;
-  color: #746d7d;
+  color: #686170;
 }
 .browser-chrome > span:first-child {
   display: flex;
@@ -1874,7 +1874,7 @@ progress::-moz-progress-bar {
 .canvas-footnote {
   font-size: 9px;
   text-align: center;
-  color: #746d7d;
+  color: #686170;
   margin-top: 15px;
 }
 .editor-properties {
@@ -1944,7 +1944,7 @@ progress::-moz-progress-bar {
 }
 .repeater h4 {
   font-size: 11px;
-  color: #746d7d;
+  color: #686170;
 }
 .repeater-item {
   border: 1px solid #eee3f5;
@@ -1956,7 +1956,7 @@ progress::-moz-progress-bar {
 }
 .repeater-item .row-between strong {
   font-size: 10px;
-  color: #746d7d;
+  color: #686170;
 }
 .repeater-item .btn-icon {
   width: 23px;
@@ -1973,7 +1973,7 @@ progress::-moz-progress-bar {
   align-items: center;
   gap: 10px;
   font-size: 11px;
-  color: #746d7d;
+  color: #686170;
 }
 .color-input input {
   border: 1px solid #e9dff0;
@@ -2007,7 +2007,7 @@ progress::-moz-progress-bar {
 }
 .template-choice small {
   font-size: 9px;
-  color: #746d7d;
+  color: #686170;
 }
 .template-mini {
   height: 75px;
@@ -2081,7 +2081,7 @@ progress::-moz-progress-bar {
 }
 .builder-subnote {
   font-size: 11px;
-  color: #746d7d;
+  color: #686170;
 }
 .form-editor {
   grid-template-columns: 210px minmax(0, 1fr) 270px;
@@ -2110,15 +2110,15 @@ progress::-moz-progress-bar {
 .form-preview-heading p {
   font-size: 12px;
   margin-top: 8px;
-  color: #746d7d;
+  color: #686170;
 }
 .form-preview-heading .small-kicker {
   font-size: 9px;
-  color: #746d7d;
+  color: #686170;
 }
 .form-preview-note {
   font-size: 10px;
-  color: #746d7d;
+  color: #686170;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2139,7 +2139,7 @@ progress::-moz-progress-bar {
 .form-privacy {
   font-size: 10px;
   line-height: 1.8;
-  color: #746d7d;
+  color: #686170;
   text-align: center;
   display: block;
   margin-top: 12px;
@@ -2171,7 +2171,7 @@ progress::-moz-progress-bar {
 .picker-label {
   font-size: 10px;
   letter-spacing: 0.12em;
-  color: #746d7d;
+  color: #686170;
   margin: 24px 0 12px;
 }
 .preset-grid,
@@ -2207,7 +2207,7 @@ progress::-moz-progress-bar {
   text-align: center;
   padding: 26px;
   font-size: 13px;
-  color: #746d7d;
+  color: #686170;
   line-height: 1.8;
 }
 .ticket-layout {
@@ -2236,7 +2236,7 @@ progress::-moz-progress-bar {
   display: grid;
   place-items: center;
   background: #f4eefb;
-  color: #746d7d;
+  color: #686170;
   border: 1px solid #eee3f7;
   border-radius: 9px;
   flex-shrink: 0;
@@ -2253,14 +2253,14 @@ progress::-moz-progress-bar {
   font-size: 12px;
   margin-top: 9px;
   line-height: 1.8;
-  color: #746d7d;
+  color: #686170;
 }
 .ticket-card-content progress {
   margin-top: 21px;
 }
 .ticket-allocation {
   font-size: 10px;
-  color: #746d7d;
+  color: #686170;
   flex-wrap: wrap;
   gap: 5px;
 }
@@ -2278,7 +2278,7 @@ progress::-moz-progress-bar {
   font-size: 9px;
   letter-spacing: 0.06em;
   font-weight: 500;
-  color: #8eaa98;
+  color: #47745c;
   background: #f0f6f2;
   padding: 4px 7px;
   border-radius: 4px;
@@ -2305,7 +2305,7 @@ progress::-moz-progress-bar {
 .capacity-panel .panel-body > small {
   font-size: 10px;
   line-height: 1.8;
-  color: #746d7d;
+  color: #686170;
 }
 .settings-stack {
   display: flex;
@@ -2329,7 +2329,7 @@ progress::-moz-progress-bar {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  color: #746d7d;
+  color: #686170;
   background: #f8f3fc;
   border-radius: 8px;
 }
@@ -2344,12 +2344,12 @@ progress::-moz-progress-bar {
 .settings-row p {
   font-size: 12px;
   line-height: 1.8;
-  color: #746d7d;
+  color: #686170;
   margin-top: 5px;
 }
 .settings-row small {
   font-size: 10px;
-  color: #746d7d;
+  color: #686170;
 }
 .settings-row .btn {
   font-size: 12px;
@@ -2363,7 +2363,7 @@ progress::-moz-progress-bar {
 }
 .danger-zone .settings-icon {
   background: #fdf2f6;
-  color: #746d7d;
+  color: #686170;
 }
 .organization-panel {
   max-width: 700px;
@@ -2404,7 +2404,7 @@ progress::-moz-progress-bar {
   align-items: center;
   gap: 9px;
   font-size: 11px;
-  color: #746d7d;
+  color: #686170;
 }
 .date-filter-row input:not([type='checkbox']) {
   width: 145px;
@@ -2414,7 +2414,7 @@ progress::-moz-progress-bar {
 }
 .date-filter-row > small {
   font-size: 10px;
-  color: #746d7d;
+  color: #686170;
 }
 .participant-table {
   min-height: 250px;
@@ -2433,7 +2433,7 @@ progress::-moz-progress-bar {
   font-size: 13px;
 }
 .participant-detail-list dt {
-  color: #746d7d;
+  color: #686170;
 }
 .participant-detail-list dd {
   margin: 0;
@@ -2487,7 +2487,7 @@ progress::-moz-progress-bar {
   font-size: 13px;
   line-height: 1.8;
   margin-bottom: 24px;
-  color: #746d7d;
+  color: #686170;
 }
 .modal-heading {
   display: flex;
@@ -2508,7 +2508,7 @@ progress::-moz-progress-bar {
 .help-steps {
   font-size: 14px;
   line-height: 1.8;
-  color: #746d7d;
+  color: #686170;
   padding-left: 20px;
   display: flex;
   flex-direction: column;
@@ -2523,7 +2523,7 @@ progress::-moz-progress-bar {
   border: 1px solid #f0dbe5;
   border-radius: 8px;
   background: #fffafb;
-  color: #746d7d;
+  color: #686170;
 }
 .error-state strong {
   font-size: 14px;
@@ -2531,7 +2531,7 @@ progress::-moz-progress-bar {
 }
 .error-state p {
   font-size: 12px;
-  color: #746d7d;
+  color: #686170;
   margin-top: 7px;
   overflow-wrap: anywhere;
 }
@@ -2554,7 +2554,7 @@ progress::-moz-progress-bar {
   background: #f5eefb;
   border: 1px solid #efe4f8;
   border-radius: 13px;
-  color: #746d7d;
+  color: #686170;
   display: grid;
   place-items: center;
   margin-bottom: 18px;
@@ -2568,7 +2568,7 @@ progress::-moz-progress-bar {
   max-width: 370px;
   line-height: 1.9;
   margin-top: 8px;
-  color: #746d7d;
+  color: #686170;
 }
 .empty-state .btn {
   margin-top: 19px;
@@ -2803,7 +2803,7 @@ progress::-moz-progress-bar {
 .auth-form-wrap > .small-kicker {
   font-size: 9px;
   letter-spacing: 0.14em;
-  color: #746d7d;
+  color: #686170;
   margin-bottom: 17px;
 }
 .auth-form-wrap h2 {
@@ -2815,7 +2815,7 @@ progress::-moz-progress-bar {
   font-size: 13px;
   line-height: 1.9;
   margin-top: 10px;
-  color: #746d7d;
+  color: #686170;
 }
 .auth-form {
   display: flex;
@@ -2832,7 +2832,7 @@ progress::-moz-progress-bar {
   min-height: 43px !important;
 }
 .auth-form input::placeholder {
-  color: #746d7d;
+  color: #686170;
 }
 .auth-form .field small {
   font-size: 10px;
@@ -2847,7 +2847,7 @@ progress::-moz-progress-bar {
   position: absolute;
   right: 10px;
   top: 10px;
-  color: #746d7d;
+  color: #686170;
   display: flex;
   padding: 3px;
 }
@@ -2863,7 +2863,7 @@ progress::-moz-progress-bar {
 .auth-switch {
   text-align: center;
   font-size: 11px;
-  color: #746d7d;
+  color: #686170;
   margin-top: 26px;
 }
 .auth-switch > a {
@@ -2877,18 +2877,18 @@ progress::-moz-progress-bar {
 .auth-footnote {
   font-size: 10px;
   text-align: center;
-  color: #746d7d;
+  color: #686170;
   margin-top: 25px;
 }
 .auth-form-panel > footer {
-  color: #746d7d;
+  color: #686170;
   font-size: 9px;
   text-align: center;
   margin-top: 65px;
 }
 .optional-profile summary {
   font-size: 11px;
-  color: #746d7d;
+  color: #686170;
   cursor: pointer;
 }
 .optional-profile > .field {
@@ -2898,7 +2898,7 @@ progress::-moz-progress-bar {
   font-size: 10px;
   display: block;
   margin-top: 10px;
-  color: #746d7d;
+  color: #686170;
 }
 .auth-mobile-brand {
   display: none;
@@ -3227,7 +3227,7 @@ progress::-moz-progress-bar {
 }
 .speaker-placeholder {
   background: #eee5f5;
-  color: #746d7d;
+  color: #686170;
   display: grid;
   place-items: center;
   font-family: Georgia, serif;
@@ -3264,7 +3264,7 @@ progress::-moz-progress-bar {
 .sponsor-grid strong {
   font-size: 20px;
   font-weight: 600;
-  color: #746d7d;
+  color: #686170;
   letter-spacing: -0.04em;
 }
 .venue-layout {
@@ -3289,7 +3289,7 @@ progress::-moz-progress-bar {
 }
 .venue-layout p > svg {
   margin-top: 4px;
-  color: #746d7d;
+  color: #686170;
 }
 .faq-layout {
   display: grid;
@@ -3318,7 +3318,7 @@ progress::-moz-progress-bar {
   content: '+';
   font-size: 20px;
   font-weight: 400;
-  color: #746d7d;
+  color: #686170;
   line-height: 1;
 }
 .faq-layout details[open] summary::after {
@@ -3368,7 +3368,7 @@ progress::-moz-progress-bar {
   flex-direction: column;
   gap: 15px;
   margin-top: 35px;
-  color: #746d7d;
+  color: #686170;
   font-size: 12px;
 }
 .registration-facts > span {
@@ -3377,7 +3377,7 @@ progress::-moz-progress-bar {
   gap: 10px;
 }
 .registration-facts svg {
-  color: #746d7d;
+  color: #686170;
   margin-top: 2px;
 }
 .registration-box {
@@ -3395,7 +3395,7 @@ progress::-moz-progress-bar {
 }
 .registration-box > p {
   font-size: 12px;
-  color: #746d7d;
+  color: #686170;
 }
 .preview-ticket-list {
   margin: 25px 0;
@@ -3411,7 +3411,7 @@ progress::-moz-progress-bar {
   justify-content: space-between;
   gap: 10px;
   font-size: 12px;
-  color: #746d7d;
+  color: #686170;
 }
 .preview-ticket-list span {
   font-size: 10px;
@@ -3427,11 +3427,11 @@ progress::-moz-progress-bar {
 }
 .landing-footer > div {
   font-size: 12px;
-  color: #746d7d;
+  color: #686170;
 }
 .landing-footer > div strong {
   display: block;
-  color: #746d7d;
+  color: #686170;
   font-size: 14px;
   font-weight: 500;
   margin-bottom: 4px;
@@ -3441,12 +3441,12 @@ progress::-moz-progress-bar {
   align-items: center;
   gap: 7px;
   font-size: 10px;
-  color: #746d7d;
+  color: #686170;
 }
 .landing-footer .brand {
   font-size: 17px;
   gap: 5px;
-  color: #746d7d;
+  color: #686170;
 }
 .landing-footer .brand-mark {
   width: 18px;
@@ -3574,7 +3574,7 @@ progress::-moz-progress-bar {
 .ticket-selector legend {
   font-size: 12px;
   font-weight: 500;
-  color: #746d7d;
+  color: #686170;
   margin-bottom: 12px;
 }
 .public-ticket {
@@ -3612,14 +3612,14 @@ progress::-moz-progress-bar {
 }
 .public-ticket small {
   font-size: 10px;
-  color: #746d7d;
+  color: #686170;
   display: block;
   line-height: 1.7;
   margin-top: 3px;
 }
 .public-ticket > span {
   font-size: 11px;
-  color: #746d7d;
+  color: #686170;
 }
 .registration-submit {
   background: var(--event-accent, var(--brand));
@@ -3634,14 +3634,14 @@ progress::-moz-progress-bar {
 .registration-closed {
   padding: 30px 0;
   text-align: center;
-  color: #746d7d;
+  color: #686170;
 }
 .registration-closed > svg {
   margin: 0 auto 20px;
 }
 .registration-closed p {
   font-size: 13px;
-  color: #746d7d;
+  color: #686170;
 }
 .registration-closed a {
   font-size: 12px;
@@ -3673,7 +3673,7 @@ progress::-moz-progress-bar {
 .preview-form-note {
   font-size: 11px;
   text-align: center;
-  color: #746d7d;
+  color: #686170;
   margin-top: 15px;
 }
 .public-loading,
@@ -3723,17 +3723,17 @@ progress::-moz-progress-bar {
   background: #eff7f1;
   border: 1px solid #e1f0e4;
   border-radius: 50%;
-  color: #746d7d;
+  color: #686170;
   margin-bottom: 22px;
 }
 .confirmation-icon.cancelled {
   background: #faedf2;
-  color: #746d7d;
+  color: #686170;
   border-color: #f1dce5;
 }
 .confirmation-page > .small-kicker {
   font-size: 10px;
-  color: #746d7d;
+  color: #686170;
 }
 .confirmation-page > h1 {
   font-size: 37px;
@@ -3743,7 +3743,7 @@ progress::-moz-progress-bar {
 }
 .confirmation-intro {
   font-size: 14px;
-  color: #746d7d;
+  color: #686170;
   margin-top: 12px;
   max-width: 480px;
   line-height: 1.9;
@@ -3768,7 +3768,7 @@ progress::-moz-progress-bar {
 }
 .confirmation-ticket-top .small-kicker {
   font-size: 9px;
-  color: #746d7d;
+  color: #686170;
   margin: 0;
 }
 .confirmation-ticket h2 {
@@ -3785,14 +3785,14 @@ progress::-moz-progress-bar {
 }
 .confirmation-ticket-details p {
   font-size: 12px;
-  color: #746d7d;
+  color: #686170;
   display: flex;
   align-items: flex-start;
   gap: 9px;
   margin-bottom: 11px;
 }
 .confirmation-ticket-details p svg {
-  color: #746d7d;
+  color: #686170;
   margin-top: 2px;
 }
 .ticket-guest {
@@ -3804,12 +3804,12 @@ progress::-moz-progress-bar {
 .ticket-guest > span {
   font-size: 8px;
   letter-spacing: 0.1em;
-  color: #746d7d;
+  color: #686170;
 }
 .ticket-guest > strong {
   font-size: 13px;
   font-weight: 500;
-  color: #746d7d;
+  color: #686170;
 }
 .confirmation-qr {
   width: 150px;
@@ -3828,11 +3828,11 @@ progress::-moz-progress-bar {
 }
 .confirmation-ticket-bottom code {
   font-size: 13px;
-  color: #746d7d;
+  color: #686170;
 }
 .confirmation-ticket-bottom small {
   font-size: 9px;
-  color: #746d7d;
+  color: #686170;
 }
 .confirmation-actions {
   display: flex;
@@ -3854,17 +3854,17 @@ progress::-moz-progress-bar {
   max-width: 610px;
   width: 100%;
   margin-top: 30px;
-  color: #746d7d;
+  color: #686170;
 }
 .email-notice strong {
   font-size: 12px;
   font-weight: 500;
-  color: #746d7d;
+  color: #686170;
 }
 .email-notice p {
   font-size: 11px;
   line-height: 1.9;
-  color: #746d7d;
+  color: #686170;
   margin-top: 5px;
 }
 .email-notice.email-sent {
@@ -3878,7 +3878,7 @@ progress::-moz-progress-bar {
 }
 .confirmation-page > footer {
   font-size: 10px;
-  color: #746d7d;
+  color: #686170;
   margin-top: 45px;
   padding-bottom: 20px;
 }
@@ -5886,4 +5886,34 @@ thead {
   .email-notice p {
     font-size: 12px;
   }
+}
+
+/* Verified contrast and pointer target refinements. */
+.ticket-mini-bottom b {
+  color: #62536f;
+}
+.password-field > button {
+  width: 32px;
+  min-height: 32px;
+  top: 6px;
+  right: 7px;
+  align-items: center;
+  justify-content: center;
+}
+.hero-abstract > small {
+  color: #4c355b;
+}
+.template-gathering .hero-abstract > small {
+  color: #6b4b5c;
+}
+.drag-handle {
+  width: 26px;
+  min-height: 48px;
+}
+.reorder-buttons .btn-icon,
+.editor-sections .reorder-buttons .btn-icon {
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 2px;
 }

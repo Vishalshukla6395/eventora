@@ -47,7 +47,7 @@ export default function AuthPage({ signup = false }) {
             Make moments.
           </h1>
           <p>A home for the events you imagine and the communities you bring together.</p>
-          <div className="auth-art">
+          <div className="auth-art" aria-hidden="true">
             <div className="orbit orbit-one" />
             <div className="orbit orbit-two" />
             <div className="orbit orbit-three" />

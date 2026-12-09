@@ -497,4 +497,33 @@ describe('registration correctness', () => {
     await privateRequest('post', `/events/${id}/actions`).send({ action: 'cancel' });
     expect((await register()).status).toBe(409);
   });
+  it('applies category/date filters, bounded pagination, literal search and stable sorting', async () => {
+    const historical = await RegistrationModel.findOne({ eventId, email: 'alex@example.com' });
+    await RegistrationModel.collection.updateOne(
+      { _id: historical._id },
+      { $set: { createdAt: new Date('2000-01-01T12:00:00Z'), phone: '+919111111111' } },
+    );
+    const [category, date, phone, first, second, literal, oversized] = await Promise.all([
+      privateRequest('get', `/events/${eventId}/participants?ticketId=${ticketId}`),
+      privateRequest(
+        'get',
+        `/events/${eventId}/participants?from=2000-01-01&to=2000-01-01&sort=oldest`,
+      ),
+      privateRequest('get', `/events/${eventId}/participants?search=9111111111`),
+      privateRequest('get', `/events/${eventId}/participants?page=1&pageSize=2&sort=oldest`),
+      privateRequest('get', `/events/${eventId}/participants?page=2&pageSize=2&sort=oldest`),
+      privateRequest('get', `/events/${eventId}/participants?search=.%2A`),
+      privateRequest('get', `/events/${eventId}/participants?pageSize=101`),
+    ]);
+    expect(category.body.data.pagination.total).toBe(3);
+    expect(date.body.data.pagination.total).toBe(1);
+    expect(phone.body.data.pagination.total).toBe(1);
+    expect(first.body.data.pagination.total).toBe(5);
+    expect(first.body.data.items[0].email).toBe('alex@example.com');
+    expect(
+      new Set([...first.body.data.items, ...second.body.data.items].map((r) => r._id)).size,
+    ).toBe(4);
+    expect(literal.body.data.pagination.total).toBe(0);
+    expect(oversized.status).toBe(422);
+  });
 });

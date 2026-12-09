@@ -1,0 +1,40 @@
+{
+  "scope": "Automated WCAG-tagged axe audit of seeded desktop screens; not a full accessibility conformance review.",
+  "results": [
+    {
+      "screen": "login",
+      "passes": 21,
+      "violations": []
+    },
+    {
+      "screen": "dashboard",
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "screen": "landing",
+      "passes": 27,
+      "violations": []
+    },
+    {
+      "screen": "form",
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "screen": "tickets",
+      "passes": 21,
+      "violations": []
+    },
+    {
+      "screen": "participants",
+      "passes": 23,
+      "violations": []
+    },
+    {
+      "screen": "public-event",
+      "passes": 22,
+      "violations": []
+    }
+  ]
+}
