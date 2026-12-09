@@ -4,6 +4,10 @@
 
 Express modules separate transport, validation and persistence from business operations. A workspace package owns discriminated landing section contracts, form definitions and validation. React renders the exact same landing and form components in editor and public routes. This limits preview drift.
 
+### Language amendment — 9 December 2026
+
+The user explicitly requested JavaScript instead of TypeScript after clarification that the PDF leaves the language open. All source, scripts, tests and configuration use JavaScript/JSX. Zod owns runtime request and business validation; ESLint, Node syntax checks, integration tests, browser tests and Vite builds replace the earlier TypeScript check. The original foundation commit accurately records the initial approach; later commits reflect the requested change.
+
 ## ADR 002 — Organizations are the authentication principal
 
 An organization owns a session and its resources; team membership is outside this brief. Access JWTs last 15 minutes, are kept in JavaScript memory, and are bound to a live server-side session. Refresh secrets are random, hashed in MongoDB, rotated on use, and stored only in HttpOnly cookies. Reuse revokes that session. A matching double-submit CSRF cookie/header and exact Origin check protect cookie-authenticated writes. Same-origin proxying is the recommended hosting topology.

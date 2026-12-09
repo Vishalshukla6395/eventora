@@ -1,8 +1,36 @@
 {
-  "name": "@eventora/api", "version": "1.0.0", "private": true, "type": "module",
-  "scripts": { "dev": "tsx watch src/server.ts", "build": "tsc -p tsconfig.build.json", "start": "node dist/apps/api/src/server.js", "typecheck": "tsc --noEmit", "seed": "tsx src/database/seed.ts", "email:retry": "tsx src/integrations/retry-email.ts" },
-  "dependencies": {
-    "@eventora/shared": "*", "bcrypt": "^6.0.0", "cloudinary": "^2.8.0", "cookie-parser": "^1.4.7", "cors": "^2.8.5", "dotenv": "^17.2.3", "express": "^5.1.0", "express-rate-limit": "^8.2.1", "helmet": "^8.1.0", "jsonwebtoken": "^9.0.2", "mongoose": "^9.0.0", "multer": "^2.0.2", "nodemailer": "^7.0.10", "pino": "^10.1.0", "pino-http": "^11.0.0", "qrcode": "^1.5.4", "swagger-ui-express": "^5.0.1", "zod": "^4.1.12"
+  "name": "@eventora/api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "build": "node ../../scripts/check-api.js",
+    "start": "node src/server.js",
+    "seed": "node src/database/seed.js",
+    "email:retry": "node src/integrations/retry-email.js"
   },
-  "devDependencies": { "@types/bcrypt": "^6.0.0", "@types/cookie-parser": "^1.4.9", "@types/cors": "^2.8.19", "@types/express": "^5.0.5", "@types/jsonwebtoken": "^9.0.10", "@types/multer": "^2.0.0", "@types/nodemailer": "^7.0.3", "@types/qrcode": "^1.5.6", "@types/supertest": "^6.0.3", "@types/swagger-ui-express": "^4.1.8", "supertest": "^7.1.4" }
+  "dependencies": {
+    "@eventora/shared": "*",
+    "bcrypt": "^6.0.0",
+    "cloudinary": "^2.8.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.2.1",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^9.0.0",
+    "multer": "^2.0.2",
+    "nodemailer": "^10.6.5",
+    "pino": "^10.1.0",
+    "pino-http": "^11.0.0",
+    "qrcode": "^1.5.4",
+    "swagger-ui-express": "^5.0.1",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "supertest": "^7.1.4"
+  }
 }
