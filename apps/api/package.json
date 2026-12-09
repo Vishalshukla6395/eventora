@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/server.js",
+    "dev": "nodemon --watch src --watch ../../packages/shared/src --ext js --delay 500ms src/server.js",
     "build": "node ../../scripts/check-api.js",
     "start": "node src/server.js",
     "seed": "node src/database/seed.js",

@@ -6,41 +6,101 @@ import { RegistrationModel } from '../registrations/registration.model.js';
 import { EmailDeliveryModel } from '../../integrations/email.model.js';
 import { deliverConfirmation } from '../../integrations/email.service.js';
 import { AppError } from '../../errors/app-error.js';
-import { listParticipants, participantQuery, participantFilter, participantSort, csvCell } from './participant.service.js';
+import {
+  listParticipants,
+  participantQuery,
+  participantFilter,
+  participantSort,
+  csvCell,
+} from './participant.service.js';
 export const participantRoutes = Router({ mergeParams: true });
-participantRoutes.get('/', async (req, res) => { const org = tenant(req), eventId = param(req, 'eventId'); await ownedEvent(org, eventId); res.json({ data: await listParticipants(org, eventId, participantQuery.parse(req.query)) }); });
+participantRoutes.get('/', async (req, res) => {
+  const org = tenant(req),
+    eventId = param(req, 'eventId');
+  await ownedEvent(org, eventId);
+  res.json({ data: await listParticipants(org, eventId, participantQuery.parse(req.query)) });
+});
 participantRoutes.get('/export', async (req, res) => {
-    const org = tenant(req), eventId = param(req, 'eventId');
-    await ownedEvent(org, eventId);
-    const q = participantQuery.parse(req.query);
-    // A cursor avoids loading the participant collection into memory. Snapshots are exported per row.
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="eventora-participants.csv"');
-    res.write('\ufeff' + ['Registration ID', 'Name', 'Email', 'Phone', 'Ticket', 'Registered at', 'All submitted fields (JSON)'].map(csvCell).join(',') + '\r\n');
-    const cursor = RegistrationModel.find(participantFilter(org, eventId, q)).sort(participantSort(q.sort)).select('-idempotencyKey').lean().cursor();
-    try {
-        for await (const row of cursor) {
-            if (res.destroyed)
-                break;
-            const line = [row.registrationId, row.name, row.email, row.phone, row.ticketName, row.createdAt.toISOString(), JSON.stringify(row.answers)].map(csvCell).join(',') + '\r\n';
-            if (!res.write(line))
-                await new Promise((resolve) => { res.once('drain', resolve); res.once('close', resolve); });
-        }
+  const org = tenant(req),
+    eventId = param(req, 'eventId');
+  await ownedEvent(org, eventId);
+  const q = participantQuery.parse(req.query);
+  // A cursor avoids loading the participant collection into memory. Snapshots are exported per row.
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="eventora-participants.csv"');
+  res.write(
+    '\ufeff' +
+      [
+        'Registration ID',
+        'Name',
+        'Email',
+        'Phone',
+        'Ticket',
+        'Registered at',
+        'All submitted fields (JSON)',
+      ]
+        .map(csvCell)
+        .join(',') +
+      '\r\n',
+  );
+  const cursor = RegistrationModel.find(participantFilter(org, eventId, q))
+    .sort(participantSort(q.sort))
+    .select('-idempotencyKey')
+    .lean()
+    .cursor();
+  try {
+    for await (const row of cursor) {
+      if (res.destroyed) break;
+      const line =
+        [
+          row.registrationId,
+          row.name,
+          row.email,
+          row.phone,
+          row.ticketName,
+          row.createdAt.toISOString(),
+          JSON.stringify(row.answers),
+        ]
+          .map(csvCell)
+          .join(',') + '\r\n';
+      if (!res.write(line))
+        await new Promise((resolve) => {
+          const done = () => {
+            res.off('drain', done);
+            res.off('close', done);
+            resolve();
+          };
+          res.once('drain', done);
+          res.once('close', done);
+        });
     }
-    finally {
-        await cursor.close();
-    }
-    res.end();
+  } finally {
+    await cursor.close();
+  }
+  res.end();
 });
 participantRoutes.post('/:participantId/email', async (req, res) => {
-    const org = tenant(req), eventId = param(req, 'eventId'), participantId = param(req, 'participantId');
-    await ownedEvent(org, eventId);
-    const participant = await RegistrationModel.exists({ _id: participantId, eventId, organizationId: org });
-    if (!participant)
-        throw new AppError(404, 'PARTICIPANT_NOT_FOUND', 'Participant not found');
-    const delivery = await EmailDeliveryModel.findOne({ registrationId: participantId, organizationId: org });
-    if (delivery?.lastAttemptAt && delivery.lastAttemptAt.getTime() > Date.now() - 60000)
-        throw new AppError(429, 'RETRY_LATER', 'Wait a minute before retrying delivery');
-    await deliverConfirmation(participantId);
-    res.json({ data: await EmailDeliveryModel.findOne({ registrationId: participantId, organizationId: org }).select('status attempts sentAt') });
+  const org = tenant(req),
+    eventId = param(req, 'eventId'),
+    participantId = param(req, 'participantId');
+  await ownedEvent(org, eventId);
+  const participant = await RegistrationModel.exists({
+    _id: participantId,
+    eventId,
+    organizationId: org,
+  });
+  if (!participant) throw new AppError(404, 'PARTICIPANT_NOT_FOUND', 'Participant not found');
+  const delivery = await EmailDeliveryModel.findOne({
+    registrationId: participantId,
+    organizationId: org,
+  });
+  if (delivery?.lastAttemptAt && delivery.lastAttemptAt.getTime() > Date.now() - 60000)
+    throw new AppError(429, 'RETRY_LATER', 'Wait a minute before retrying delivery');
+  await deliverConfirmation(participantId);
+  res.json({
+    data: await EmailDeliveryModel.findOne({
+      registrationId: participantId,
+      organizationId: org,
+    }).select('status attempts sentAt'),
+  });
 });
