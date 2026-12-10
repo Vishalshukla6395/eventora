@@ -7,7 +7,7 @@ Interactive route inventory: `/api/docs`. Machine-readable document: `/api/v1/op
 ## Session protocol
 
 1. `GET /auth/csrf` with cookies enabled → `{ csrfToken }` and readable CSRF cookie.
-2. All writes send `Origin` matching `WEB_URL` and `x-csrf-token` matching that cookie.
+2. All writes send `Origin` matching `WEB_URL` and `x-csrf-token` matching that cookie. Development also accepts the equivalent `localhost`/`127.0.0.1` origin with the same protocol and port; production accepts only the configured origin.
 3. `POST /auth/signup` with `{ name, email, phone, password, logo?, description? }` or `POST /auth/login` with `{ email, password }` → `{ accessToken, organization }` and HttpOnly refresh cookie.
 4. Private requests send `Authorization: Bearer <accessToken>`.
 5. `POST /auth/refresh` rotates the refresh cookie and returns a new access token. Reusing an old refresh token revokes that session.

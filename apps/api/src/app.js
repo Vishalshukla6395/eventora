@@ -7,6 +7,7 @@ import { pinoHttp } from 'pino-http';
 import mongoose from 'mongoose';
 import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env.js';
+import { getAllowedWebOrigins } from './config/origins.js';
 import { logger } from './utils/logger.js';
 import { correlation, csrf, errorHandler } from './middleware/http.js';
 import { authenticate } from './middleware/auth.js';
@@ -23,7 +24,7 @@ export function createApp() {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', env.TRUST_PROXY);
-  app.use(helmet(), cors({ origin: new URL(env.WEB_URL).origin, credentials: true }), correlation);
+  app.use(helmet(), cors({ origin: getAllowedWebOrigins(), credentials: true }), correlation);
   app.use(
     pinoHttp({
       logger,

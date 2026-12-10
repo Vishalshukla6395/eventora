@@ -4,6 +4,8 @@ Local work on 9 December 2026. This record distinguishes executed checks from im
 
 ## Executed
 
+Follow-up on 10 December 2026: fixed development origin handling so `localhost` and `127.0.0.1` share the configured protocol and port in the allowlist. CORS and CSRF use the same policy; production remains restricted to `WEB_URL`. `npm run lint`, all 36 API/shared tests, and `npm run build` passed. The targeted Playwright localhost signup/session-refresh test passed. Its first run reached another project's IPv6 localhost listener; the test now explicitly resolves localhost to the IPv4 listener used by its isolated Vite server. The running demo was verified on port 5180 because another project occupies 5173; API health and the public demo endpoint both returned 200.
+
 | Check                              | Evidence and boundary                                                                                                                      |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `npm run lint`                     | Passed with zero warnings; JavaScript and React Hook rules enabled                                                                         |

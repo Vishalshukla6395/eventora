@@ -3,7 +3,7 @@ import { z, ZodError } from 'zod';
 import mongoose from 'mongoose';
 import { MulterError } from 'multer';
 import { AppError } from '../errors/app-error.js';
-import { env } from '../config/env.js';
+import { getAllowedWebOrigins } from '../config/origins.js';
 import { logger } from '../utils/logger.js';
 export function validate(schema, value) {
   return schema.parse(value);
@@ -20,7 +20,7 @@ export function correlation(_req, res, next) {
 export function csrf(req, _res, next) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   const origin = req.get('origin');
-  if (origin !== new URL(env.WEB_URL).origin)
+  if (!getAllowedWebOrigins().includes(origin))
     throw new AppError(403, 'ORIGIN_REJECTED', 'Request origin is not allowed');
   const cookie = req.cookies?.eventora_csrf;
   const header = req.get('x-csrf-token');

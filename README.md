@@ -26,7 +26,7 @@ npm run seed
 npm run dev
 ```
 
-Open **http://127.0.0.1:5173**. API: http://127.0.0.1:4100/api/v1/health. Interactive API documentation through the same-origin proxy: http://127.0.0.1:5173/api/docs.
+Open **http://127.0.0.1:5173** (or **http://localhost:5173**). Development accepts both loopback hostnames on the configured `WEB_URL` port and protocol. Production accepts only the configured origin. API: http://127.0.0.1:4100/api/v1/health. Interactive API documentation through the same-origin proxy: http://127.0.0.1:5173/api/docs.
 
 The seed writes credentials to **`.local/demo-access.txt`**, which is ignored by Git. The demo organization email is `hello@eventora.demo`; the password is generated locally or comes from `DEMO_PASSWORD`. Read the file locally; do not publish its contents. The public sample is `/event/design-matters-summit-demo`.
 
