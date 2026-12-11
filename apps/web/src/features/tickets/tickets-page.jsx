@@ -58,7 +58,7 @@ export default function TicketsPage() {
       {draft.guard}
       <div className="content-header">
         <div>
-          <h2>A place for everyone.</h2>
+          <h2>Tickets & capacity</h2>
           <p>Create free ticket categories and set the size of your gathering.</p>
         </div>
         <Button onClick={() => open()} disabled={tickets.length >= 30}>

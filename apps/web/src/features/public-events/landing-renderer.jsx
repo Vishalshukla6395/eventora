@@ -1,4 +1,19 @@
-import { CalendarDays, MapPin, Clock3, Mail, Phone, Sparkles, Check, Pencil } from 'lucide-react';
+import {
+  CalendarDays,
+  MapPin,
+  Clock3,
+  Mail,
+  Phone,
+  Sparkles,
+  Check,
+  Pencil,
+  Play,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
+import { useState } from 'react';
+import { Modal } from '../../components/ui/dialog';
+import { Button } from '../../components/ui/button';
 import { Brand } from '../../layouts/workspace';
 function readableAccent(color) {
   const rgb = [1, 3, 5]
@@ -47,33 +62,36 @@ export function LandingRenderer({ event, tickets = [], registration, selectedId,
       </header>
       <div id="top" />
       {sections.map((s) => (
-        <section
-          id={`section-${s.id}`}
-          key={s.id}
-          className={`landing-section landing-${s.type} ${selectedId === s.id ? 'selected-section' : ''}`}
-          onClick={onSelect ? () => onSelect(s.id) : undefined}
-        >
-          {onSelect && (
-            <button
-              className="section-edit-button"
-              aria-label={`Edit ${s.type} section`}
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelect(s.id);
-              }}
-            >
-              <Pencil size={13} />
-              {s.type}
-            </button>
-          )}
-          <SectionContent
-            section={s}
-            event={event}
-            registrationId={registrationId}
-            registration={registration}
-            tickets={tickets}
-          />
-        </section>
+        <div key={s.id}>
+          <section
+            id={`section-${s.id}`}
+            key={s.id}
+            className={`landing-section landing-${s.type} ${selectedId === s.id ? 'selected-section' : ''}`}
+            onClick={onSelect ? () => onSelect(s.id) : undefined}
+          >
+            {onSelect && (
+              <button
+                className="section-edit-button"
+                aria-label={`Edit ${s.type} section`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelect(s.id);
+                }}
+              >
+                <Pencil size={13} />
+                {s.type}
+              </button>
+            )}
+            <SectionContent
+              section={s}
+              event={event}
+              registrationId={registrationId}
+              registration={registration}
+              tickets={tickets}
+            />
+          </section>
+          {s.type === 'hero' && <EventMedia event={event} />}
+        </div>
       ))}
       <footer className="landing-footer">
         <div>
@@ -84,6 +102,84 @@ export function LandingRenderer({ event, tickets = [], registration, selectedId,
           Made with <Brand />
         </a>
       </footer>
+    </div>
+  );
+}
+function EventMedia({ event }) {
+  const [selected, setSelected] = useState(null);
+  const gallery = event.gallery || [];
+  if (!gallery.length && !event.videoUrl) return null;
+  return (
+    <div className="landing-media landing-inner">
+      <div className="section-heading">
+        <div>
+          <span className="landing-kicker">A CLOSER LOOK</span>
+          <h2>Experience the event</h2>
+        </div>
+        {event.videoUrl && (
+          <a
+            className="landing-video-link"
+            href={event.videoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Play size={17} />
+            Watch the event film
+          </a>
+        )}
+      </div>
+      {!!gallery.length && (
+        <div className="event-gallery">
+          {gallery.map((item, index) => (
+            <button
+              key={index}
+              type="button"
+              aria-label={`View image: ${item.alt}`}
+              onClick={() => setSelected(index)}
+            >
+              <img src={item.url} alt={item.alt} loading="lazy" />
+              <span>{String(index + 1).padStart(2, '0')}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <Modal
+        open={selected !== null}
+        onOpenChange={(value) => {
+          if (!value) setSelected(null);
+        }}
+        title={gallery[selected]?.alt || 'Event image'}
+        wide
+      >
+        {selected !== null && (
+          <>
+            <img
+              className="lightbox-image"
+              src={gallery[selected].url}
+              alt={gallery[selected].alt}
+            />
+            <div className="row-between">
+              <Button
+                variant="outline"
+                aria-label="Previous image"
+                onClick={() => setSelected((selected + gallery.length - 1) % gallery.length)}
+              >
+                <ChevronLeft size={18} />
+              </Button>
+              <span>
+                {selected + 1} / {gallery.length}
+              </span>
+              <Button
+                variant="outline"
+                aria-label="Next image"
+                onClick={() => setSelected((selected + 1) % gallery.length)}
+              >
+                <ChevronRight size={18} />
+              </Button>
+            </div>
+          </>
+        )}
+      </Modal>
     </div>
   );
 }

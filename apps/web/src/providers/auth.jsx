@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AuthContext } from './auth-context';
 import { useQueryClient } from '@tanstack/react-query';
-import { api, jsonBody, refreshAuth, setToken } from '../lib/api';
+import { api, jsonBody, restoreAuth, setToken } from '../lib/api';
 
 export function AuthProvider({ children }) {
   const [organization, setOrganization] = useState(null);
@@ -9,8 +9,7 @@ export function AuthProvider({ children }) {
   const client = useQueryClient();
   useEffect(() => {
     let active = true;
-    api('/auth/session')
-      .then((state) => (state.authenticated ? refreshAuth() : null))
+    restoreAuth()
       .then((r) => {
         if (active && r) setOrganization(r.organization);
       })

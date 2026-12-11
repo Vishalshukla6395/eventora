@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { answersSchema } from '@eventora/shared';
@@ -11,11 +11,17 @@ export function DynamicForm({
   disabled = false,
   buttonLabel = 'Confirm my registration',
   error,
+  uploadFile,
 }) {
   const prefix = useId();
+  const [uploads, setUploads] = useState({});
+  const uploading = Object.values(uploads).some((value) => value?.pending);
   const {
     register,
     handleSubmit,
+    setValue,
+    setError,
+    clearErrors,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(answersSchema(fields)),
@@ -62,7 +68,86 @@ export function DynamicForm({
               ) : (
                 <>
                   <label htmlFor={id}>{label}</label>
-                  {f.type === 'textarea' ? (
+                  {f.type === 'file' ? (
+                    <div className="registration-upload">
+                      <input
+                        id={id}
+                        type="file"
+                        accept={(
+                          f.acceptedTypes || [
+                            'application/pdf',
+                            'image/jpeg',
+                            'image/png',
+                            'image/webp',
+                          ]
+                        ).join(',')}
+                        aria-invalid={!!error}
+                        aria-describedby={`${id}-help ${id}-error`}
+                        disabled={uploads[f.id]?.pending}
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          setValue(f.id, '');
+                          clearErrors(f.id);
+                          if (!file) {
+                            setUploads((value) => ({ ...value, [f.id]: null }));
+                            return;
+                          }
+                          if (
+                            file.size > (f.maxFileSizeMB || 5) * 1024 * 1024 ||
+                            !(
+                              f.acceptedTypes || [
+                                'application/pdf',
+                                'image/jpeg',
+                                'image/png',
+                                'image/webp',
+                              ]
+                            ).includes(file.type)
+                          ) {
+                            setError(f.id, {
+                              message: `Choose an allowed file under ${f.maxFileSizeMB || 5} MB`,
+                            });
+                            return;
+                          }
+                          setUploads((value) => ({ ...value, [f.id]: { pending: true } }));
+                          try {
+                            const result = uploadFile
+                              ? await uploadFile(f, file)
+                              : { token: 'a'.repeat(64), name: `${file.name} (preview only)` };
+                            setValue(f.id, result.token, { shouldValidate: true });
+                            setUploads((value) => ({
+                              ...value,
+                              [f.id]: { name: result.name, pending: false },
+                            }));
+                          } catch (e) {
+                            setUploads((value) => ({ ...value, [f.id]: null }));
+                            setError(f.id, {
+                              message: e.message || 'Upload failed. Choose the file again.',
+                            });
+                          }
+                        }}
+                      />
+                      <small className="muted">
+                        {(
+                          f.acceptedTypes || [
+                            'application/pdf',
+                            'image/jpeg',
+                            'image/png',
+                            'image/webp',
+                          ]
+                        )
+                          .map((type) => type.split('/')[1].toUpperCase())
+                          .join(', ')}{' '}
+                        · {f.maxFileSizeMB || 5} MB maximum
+                      </small>
+                      <span role="status">
+                        {uploads[f.id]?.pending ? (
+                          <Pending>Uploading securely…</Pending>
+                        ) : (
+                          uploads[f.id]?.name || ''
+                        )}
+                      </span>
+                    </div>
+                  ) : f.type === 'textarea' ? (
                     <textarea {...attrs} rows={4} placeholder={f.placeholder} />
                   ) : f.type === 'select' ? (
                     <select {...attrs}>
@@ -97,7 +182,11 @@ export function DynamicForm({
           {error}
         </p>
       )}
-      <Button type="submit" disabled={disabled || pending} className="registration-submit">
+      <Button
+        type="submit"
+        disabled={disabled || pending || uploading}
+        className="registration-submit"
+      >
         {pending ? <Pending>Reserving your place…</Pending> : buttonLabel}
       </Button>
       <small className="form-privacy">

@@ -16,8 +16,15 @@ test('localhost supports signup and session refresh through the Vite proxy', asy
     .first()
     .fill(randomBytes(18).toString('base64url'));
   await page.getByRole('button', { name: 'Create workspace', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /A little overview/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: /A little overview/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
   expect(new URL(page.url()).hostname).toBe('localhost');
+  const other = await page.context().newPage();
+  for (let index = 0; index < 3; index += 1) {
+    await Promise.all([page.reload(), other.goto('http://localhost:5174/app')]);
+    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
+    await expect(other.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
+  }
+  await other.close();
 });

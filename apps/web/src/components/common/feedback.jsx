@@ -48,5 +48,9 @@ export function Skeleton({ rows = 4 }) {
   );
 }
 export function Status({ value }) {
-  return <span className={`status status-${value}`}>{value.replaceAll('_', ' ')}</span>;
+  return (
+    <span className={`status status-${value.replaceAll(' ', '_')}`}>
+      {value.replaceAll('_', ' ')}
+    </span>
+  );
 }

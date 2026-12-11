@@ -12,6 +12,8 @@ export default function TicketPage() {
     queryFn: ({ signal }) => api(`/public/tickets/${token}`, { signal }),
     retry: false,
   });
+  const unavailable = query.data?.status === 'unavailable';
+  const changed = unavailable || query.data?.status === 'cancelled';
   return (
     <main className="confirmation-page">
       <Link to="/">
@@ -23,21 +25,19 @@ export default function TicketPage() {
         <ErrorState error={query.error} retry={() => void query.refetch()} />
       ) : (
         <>
-          <div
-            className={`confirmation-icon ${query.data.status === 'cancelled' ? 'cancelled' : ''}`}
-          >
-            {query.data.status === 'cancelled' ? <Ticket size={30} /> : <Check size={32} />}
+          <div className={`confirmation-icon ${changed ? 'cancelled' : ''}`}>
+            {changed ? <Ticket size={30} /> : <Check size={32} />}
           </div>
-          <span className="small-kicker">
-            {query.data.status === 'cancelled' ? 'EVENT UPDATE' : 'GREAT THINGS AWAIT'}
-          </span>
+          <span className="small-kicker">{changed ? 'EVENT UPDATE' : 'GREAT THINGS AWAIT'}</span>
           <h1>
-            {query.data.status === 'cancelled'
-              ? 'This event has been cancelled.'
-              : 'You’re on the list.'}
+            {unavailable
+              ? 'This event is currently unavailable.'
+              : query.data.status === 'cancelled'
+                ? 'This event has been cancelled.'
+                : 'You’re on the list.'}
           </h1>
           <p className="confirmation-intro">
-            {query.data.status === 'cancelled'
+            {changed
               ? 'Please contact the organizer for details. Your registration record is retained.'
               : `A place for you, ${query.data.name}. We’re looking forward to seeing you.`}
           </p>
@@ -55,8 +55,12 @@ export default function TicketPage() {
                     ? new Date(query.data.eventStartsAt).toLocaleString('en-IN', {
                         dateStyle: 'long',
                         timeStyle: 'short',
+                        timeZone: query.data.eventTimezone || 'UTC',
                       })
                     : 'Date to be confirmed'}
+                  {query.data.eventStartsAt && (
+                    <small> · {query.data.eventTimezone || 'UTC'}</small>
+                  )}
                 </p>
                 <p>
                   <MapPin size={17} />
@@ -94,21 +98,25 @@ export default function TicketPage() {
               Print ticket
             </Button>
           </div>
-          <div className={`email-notice ${query.data.emailStatus === 'sent' ? 'email-sent' : ''}`}>
-            <Mail size={20} />
-            <div>
-              <strong>
-                {query.data.emailStatus === 'sent'
-                  ? 'Confirmation email accepted for delivery.'
-                  : 'Your place is confirmed. Save your ticket here.'}
-              </strong>
-              <p>
-                {query.data.emailStatus === 'sent'
-                  ? 'Check your inbox, and your spam folder if it hasn’t arrived.'
-                  : 'Email confirmation is currently unavailable. Your registration is safe; the organizer can retry delivery.'}
-              </p>
+          {!changed && (
+            <div
+              className={`email-notice ${query.data.emailStatus === 'sent' ? 'email-sent' : ''}`}
+            >
+              <Mail size={20} />
+              <div>
+                <strong>
+                  {query.data.emailStatus === 'sent'
+                    ? 'Confirmation email accepted for delivery.'
+                    : 'Your place is confirmed. Save your ticket here.'}
+                </strong>
+                <p>
+                  {query.data.emailStatus === 'sent'
+                    ? 'Check your inbox, and your spam folder if it hasn’t arrived.'
+                    : 'Email confirmation is currently unavailable. Your registration is safe; the organizer can retry delivery.'}
+                </p>
+              </div>
             </div>
-          </div>
+          )}
         </>
       )}
       <footer>Made possible with Eventora. Made special by you.</footer>

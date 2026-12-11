@@ -9,7 +9,6 @@ import {
   Menu,
   X,
   HelpCircle,
-  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../hooks/use-auth';
 import { Button } from '../components/ui/button';
@@ -98,11 +97,6 @@ export default function Workspace() {
           </NavLink>
         </nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-note">
-            <Sparkles size={20} />
-            <strong>Good things happen together.</strong>
-            <p>Your next gathering starts with an idea.</p>
-          </div>
           <button className="help-link" onClick={() => setHelp(true)}>
             <HelpCircle size={18} />A little help
           </button>
@@ -138,21 +132,22 @@ export default function Workspace() {
             <span className="topbar-label">Your workspace</span>
             <span className="topbar-divider">/</span>
             <span>
-              {location.pathname.includes('/settings')
+              {location.pathname === '/app/settings'
                 ? 'Organization'
                 : location.pathname.includes('/events')
                   ? 'Events'
                   : 'Overview'}
             </span>
           </div>
-          <span className="topbar-note">Made for bringing people together</span>
         </header>
         <main id="main" className="main-content">
           <Outlet />
         </main>
         <footer className="workspace-footer">
           <span>© {new Date().getFullYear()} Eventora</span>
-          <span>Thoughtful events. Lasting connections.</span>
+          <a href="/api/docs" target="_blank" rel="noreferrer">
+            API documentation
+          </a>
         </footer>
       </div>
       <Modal

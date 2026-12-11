@@ -31,7 +31,7 @@ export default function EventSettings() {
     <>
       <div className="content-header">
         <div>
-          <h2>A few final controls.</h2>
+          <h2>Event settings</h2>
           <p>Manage visibility, availability and your event’s lifecycle.</p>
         </div>
       </div>
@@ -47,14 +47,14 @@ export default function EventSettings() {
                 {window.location.origin}/event/{event.slug}
               </p>
               <small className="muted">
-                {event.status === 'published'
+                {event.status === 'published' && event.moderationStatus !== 'taken_down'
                   ? 'Your page is live and accessible to anyone with the link.'
                   : 'The public link becomes accessible after publishing.'}
               </small>
             </div>
             <Button
               variant="outline"
-              disabled={event.status !== 'published'}
+              disabled={event.status !== 'published' || event.moderationStatus === 'taken_down'}
               onClick={() =>
                 void navigator.clipboard
                   .writeText(`${window.location.origin}/event/${event.slug}`)

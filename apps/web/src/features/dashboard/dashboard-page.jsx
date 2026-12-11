@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Plus, CalendarDays, Radio, Users, Clock, MapPin, PanelTop } from 'lucide-react';
+import { Plus, CalendarDays, Radio, Users, Clock, MapPin, ArrowUpRight } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAuth } from '../../hooks/use-auth';
 import { Button } from '../../components/ui/button';
@@ -40,7 +40,7 @@ export function EventCard({ event }) {
       <div className="event-card-body">
         <div className="row-between">
           <span className="event-category">{event.category}</span>
-          <Status value={event.status} />
+          <Status value={event.moderationStatus === 'taken_down' ? 'taken_down' : event.status} />
         </div>
         <h3>{event.name}</h3>
         <div className="event-meta">
@@ -103,9 +103,9 @@ export default function DashboardPage() {
     <>
       <div className="page-heading">
         <div>
-          <span className="small-kicker">YOUR EVENTS AT A GLANCE</span>
-          <h1>A little overview, {organization?.name}.</h1>
-          <p>Here’s what’s happening in your corner of the world.</p>
+          <span className="small-kicker">{organization?.name}</span>
+          <h1>Overview</h1>
+          <p>Your events, registrations and recent activity.</p>
         </div>
         <Button asChild>
           <Link to="/app/events/new">
@@ -122,7 +122,6 @@ export default function DashboardPage() {
               <m.icon size={18} />
             </div>
             <strong>{m.value}</strong>
-            <small>{m.note}</small>
           </div>
         ))}
       </div>
@@ -140,36 +139,37 @@ export default function DashboardPage() {
           </div>
           <TrendChart data={data.trend} />
         </section>
-        <section className="getting-started">
-          <span className="small-kicker">FROM AN IDEA TO A FULL ROOM</span>
-          <div className="mini-window">
+        <section className="panel past-events">
+          <div className="panel-heading">
             <div>
-              <i />
-              <i />
-              <i />
+              <h2>Past events</h2>
+              <p>Your recent gatherings</p>
             </div>
-            <div className="mini-window-content">
-              <PanelTop size={29} />
-              <span>Make it yours.</span>
-              <div className="mini-lines" />
-            </div>
-            <span className="mini-sparkle">✳</span>
+            <Clock size={18} className="muted" />
           </div>
-          <h2>Your event. Your signature.</h2>
-          <p>Build a beautiful page, ask the right questions, and bring your people together.</p>
-          <Button variant="outline" asChild>
-            <Link to="/app/events/new">
-              <Plus size={16} />
-              Start something good
-            </Link>
-          </Button>
+          {data.past?.length ? (
+            <div className="past-event-list">
+              {data.past.map((event) => (
+                <Link key={event._id} to={`/app/events/${event._id}`}>
+                  <div>
+                    <strong>{event.name}</strong>
+                    <small>
+                      {formatDate(event.endsAt)} ? {event.registered} registered
+                    </small>
+                  </div>
+                  <ArrowUpRight size={17} />
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <EmptyState title="No past events yet" text="Completed events will appear here." />
+          )}
         </section>
       </div>
       <section className="section-block">
         <div className="section-heading">
           <div>
-            <h2>Coming up next</h2>
-            <p>A few dates to look forward to.</p>
+            <h2>Upcoming events</h2>
           </div>
           <Link className="text-link" to="/app/events">
             View all events
@@ -202,7 +202,6 @@ export default function DashboardPage() {
         <div className="panel-heading">
           <div>
             <h2>Recent registrations</h2>
-            <p>The newest faces joining your events.</p>
           </div>
           <Users size={20} className="muted" />
         </div>

@@ -28,7 +28,8 @@ export default function ParticipantsPage() {
       page: 1,
     }),
     [selected, setSelected] = useState(null),
-    [exporting, setExporting] = useState(false);
+    [exporting, setExporting] = useState(false),
+    [downloading, setDownloading] = useState(null);
   const search = useDebounce(filters.search);
   const q = { ...filters, search, pageSize: 12 };
   const query = useQuery({
@@ -67,7 +68,7 @@ export default function ParticipantsPage() {
     <>
       <div className="content-header">
         <div>
-          <h2>The people making it happen.</h2>
+          <h2>Participants</h2>
           <p>
             {event.registered} registered · {Math.max(0, event.capacity - event.registered)} seats
             still available
@@ -276,7 +277,35 @@ export default function ParticipantsPage() {
                 <div key={answer.id}>
                   <dt>{answer.label}</dt>
                   <dd>
-                    {Array.isArray(answer.value) ? answer.value.join(', ') : String(answer.value)}
+                    {answer.type === 'file' && answer.value?.fileId ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={downloading === answer.value.fileId}
+                        onClick={async () => {
+                          setDownloading(answer.value.fileId);
+                          try {
+                            downloadBlob(
+                              await api(
+                                `/events/${event._id}/participants/${selected._id}/files/${answer.value.fileId}`,
+                              ),
+                              answer.value.name,
+                            );
+                          } catch (e) {
+                            toast.error(e.message);
+                          } finally {
+                            setDownloading(null);
+                          }
+                        }}
+                      >
+                        {downloading === answer.value.fileId ? <Pending /> : <Download size={14} />}
+                        {answer.value.name}
+                      </Button>
+                    ) : Array.isArray(answer.value) ? (
+                      answer.value.join(', ')
+                    ) : (
+                      String(answer.value)
+                    )}
                   </dd>
                 </div>
               ))}

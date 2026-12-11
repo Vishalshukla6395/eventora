@@ -207,9 +207,10 @@ export default function AuthPage({ signup = false }) {
               {signup ? 'Sign in' : 'Create an account'}
             </Link>
           </div>
-          <p className="auth-footnote">Free events. Meaningful connections. All in one place.</p>
         </div>
-        <footer>Built with care, for people who bring people together.</footer>
+        <footer>
+          <Link to="/admin/login">Platform administration</Link>
+        </footer>
       </section>
     </div>
   );

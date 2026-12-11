@@ -15,7 +15,7 @@ await page.screenshot({ path: 'docs/screenshots/login.png', fullPage: true });
 await page.getByLabel('Email address').fill('hello@eventora.demo');
 await page.getByLabel('Password', { exact: false }).first().fill(env.DEMO_PASSWORD);
 await page.getByRole('button', { name: 'Sign in to your workspace' }).click();
-await page.getByRole('heading', { name: /A little overview/ }).waitFor();
+await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
 await page.waitForTimeout(600);
 await page.screenshot({ path: 'docs/screenshots/dashboard.png', fullPage: true });
 await page.getByRole('link', { name: 'Events', exact: true }).click();
@@ -42,7 +42,7 @@ await page.screenshot({ path: 'docs/screenshots/public-event.png', fullPage: tru
 await page.setViewportSize({ width: 390, height: 844 });
 await page.screenshot({ path: 'docs/screenshots/public-mobile.png', fullPage: true });
 await page.goto('http://127.0.0.1:5173/app');
-await page.getByRole('heading', { name: /A little overview/ }).waitFor();
+await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
 await page.screenshot({ path: 'docs/screenshots/dashboard-mobile.png', fullPage: true });
 await browser.close();
 if (errors.length) throw new Error(errors.join('\n'));

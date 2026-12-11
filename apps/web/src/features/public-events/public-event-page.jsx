@@ -155,6 +155,18 @@ function RegistrationSection({ event, tickets, preview }) {
           </fieldset>
           <DynamicForm
             fields={event.form}
+            uploadFile={
+              preview
+                ? undefined
+                : async (field, file) => {
+                    const body = new FormData();
+                    body.append('file', file);
+                    return api(`/public/events/${event.slug}/files/${field.id}`, {
+                      method: 'POST',
+                      body,
+                    });
+                  }
+            }
             onSubmit={submit}
             pending={pending}
             disabled={!tickets.some((t) => t.registered < t.capacity)}

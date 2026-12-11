@@ -15,7 +15,7 @@ import {
   Briefcase,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { fieldLabels, fieldTypes, formSchema } from '@eventora/shared';
+import { fieldLabels, fieldTypes, formSchema, uploadMimeTypes } from '@eventora/shared';
 import { useEventContext } from '../events/event-workspace';
 import { useEventDraft } from '../../hooks/use-event-draft';
 import { Button } from '../../components/ui/button';
@@ -74,7 +74,7 @@ export default function FormBuilderPage() {
       {draft.guard}
       <div className="builder-toolbar">
         <div>
-          <h2>Ask the questions that matter.</h2>
+          <h2>Registration form</h2>
           <span className="save-status" role="status">
             {draft.saving ? 'Saving…' : draft.dirty ? 'Unsaved changes' : 'All changes saved'}
           </span>
@@ -132,16 +132,11 @@ export default function FormBuilderPage() {
             <Plus size={16} />
             Add field
           </Button>
-          <p className="editor-tip">
-            Field IDs stay the same when you edit labels. Existing registrations keep their original
-            answers and labels.
-          </p>
         </aside>
         <div className="form-preview-canvas">
           <div className="form-preview-heading">
             <span className="small-kicker">PARTICIPANT VIEW</span>
             <h3>Reserve your place</h3>
-            <p>A little about you. A place in the room.</p>
           </div>
           {parsed.success ? (
             <DynamicForm
@@ -233,12 +228,50 @@ export default function FormBuilderPage() {
                   hint="One unique option per line. Remove empty lines before saving."
                 />
               )}
-              {field.type !== 'checkbox' && (
+              {!['checkbox', 'file'].includes(field.type) && (
                 <TextField
                   label="Default value"
                   value={field.defaultValue}
                   onChange={(defaultValue) => update({ defaultValue })}
                 />
+              )}
+              {field.type === 'file' && (
+                <>
+                  <fieldset className="options-field">
+                    <legend>Allowed file formats</legend>
+                    {uploadMimeTypes.map((type) => (
+                      <label key={type}>
+                        <input
+                          type="checkbox"
+                          checked={(field.acceptedTypes || uploadMimeTypes).includes(type)}
+                          onChange={(e) =>
+                            update({
+                              acceptedTypes: e.target.checked
+                                ? [...(field.acceptedTypes || uploadMimeTypes), type]
+                                : (field.acceptedTypes || uploadMimeTypes).filter(
+                                    (value) => value !== type,
+                                  ),
+                            })
+                          }
+                        />
+                        {type === 'application/pdf'
+                          ? 'PDF document'
+                          : type.split('/')[1].toUpperCase()}
+                      </label>
+                    ))}
+                  </fieldset>
+                  <TextField
+                    label="Maximum file size (MB)"
+                    type="number"
+                    min={1}
+                    max={5}
+                    value={field.maxFileSizeMB || 5}
+                    onChange={(value) => update({ maxFileSizeMB: Number(value) })}
+                  />
+                  <p className="field-hint">
+                    Attachments are private. Only this workspace can download submitted files.
+                  </p>
+                </>
               )}
               {['text', 'textarea', 'number'].includes(field.type) && (
                 <div className="form-grid">

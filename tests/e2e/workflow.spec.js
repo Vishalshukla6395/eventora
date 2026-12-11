@@ -15,7 +15,7 @@ test('complete organizer → builder → public registration → participant exp
   await page.getByLabel('Phone number', { exact: false }).fill('+919999999999');
   await page.getByLabel('Password', { exact: false }).first().fill(password);
   await page.getByRole('button', { name: 'Create workspace', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /A little overview/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Create event', exact: true }).first().click();
   await page.getByLabel('Event name', { exact: false }).fill('Design Together 2030');
   await page
@@ -48,6 +48,34 @@ test('complete organizer → builder → public registration → participant exp
   await page.getByRole('button', { name: /Move item 7 up/ }).click();
   await page.getByRole('button', { name: 'Save page', exact: true }).click();
   await expect(page.getByText('All changes saved', { exact: true })).toBeVisible();
+  const sections = page.locator('.editor-sections .sortable-list .section-list-button');
+  const beforeKeyboard = await sections.allTextContents();
+  await page.getByRole('button', { name: 'Drag item 1', exact: true }).focus();
+  await page.keyboard.press('Space');
+  await expect(page.locator('.sortable-item.dragging')).toHaveCount(1);
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  await page.keyboard.press('ArrowDown');
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  await page.keyboard.press('Space');
+  await expect(sections.first()).not.toHaveText(beforeKeyboard[0]);
+  const beforePointer = await sections.allTextContents();
+  const source = await page.getByRole('button', { name: 'Drag item 1', exact: true }).boundingBox();
+  const target = await page.getByRole('button', { name: 'Drag item 3', exact: true }).boundingBox();
+  await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2 + 8);
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 15 });
+  await page.mouse.up();
+  await expect.poll(() => sections.allTextContents()).not.toEqual(beforePointer);
+  const savedOrder = await sections.allTextContents();
+  await page.getByRole('button', { name: 'Save page', exact: true }).click();
+  await expect(page.getByText('All changes saved', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(sections.first()).toHaveText(savedOrder[0]);
   await page.getByRole('link', { name: 'Registration form', exact: true }).click();
   await page.getByRole('button', { name: 'Add field', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Company', exact: true }).click();

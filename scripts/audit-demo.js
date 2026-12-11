@@ -29,7 +29,7 @@ try {
   await page.getByLabel('Email address').fill('hello@eventora.demo');
   await page.getByLabel('Password', { exact: false }).first().fill(env.DEMO_PASSWORD);
   await page.getByRole('button', { name: 'Sign in to your workspace' }).click();
-  await page.getByRole('heading', { name: /A little overview/ }).waitFor();
+  await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
   await audit('dashboard');
   await page.getByRole('link', { name: 'Events', exact: true }).click();
   await page.getByRole('heading', { name: 'Design Matters Summit', exact: true }).click();

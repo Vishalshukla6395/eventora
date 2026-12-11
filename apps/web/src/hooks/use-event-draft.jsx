@@ -27,6 +27,7 @@ export function DirtyGuard({ dirty }) {
       title="Leave without saving?"
       description="Your latest changes haven’t been saved. Save them first to keep your work."
       confirmLabel="Discard changes"
+      cancelLabel="Keep editing"
       destructive
       onConfirm={() => {
         if (blocker.state === 'blocked') blocker.proceed();

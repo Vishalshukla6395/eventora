@@ -37,6 +37,7 @@ export function Confirm({
   pending = false,
   confirmLabel = 'Confirm',
   destructive = false,
+  cancelLabel = 'Cancel',
 }) {
   return (
     <Alert.Root open={open} onOpenChange={onOpenChange}>
@@ -48,7 +49,7 @@ export function Confirm({
           <div className="modal-actions">
             <Alert.Cancel asChild>
               <Button variant="outline" disabled={pending}>
-                Keep editing
+                {cancelLabel}
               </Button>
             </Alert.Cancel>
             <Button

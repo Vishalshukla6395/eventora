@@ -3,6 +3,7 @@ let accessToken = null;
 let csrfToken = null;
 let refreshPromise = null;
 let csrfPromise = null;
+let restoration = null;
 export class ApiError extends Error {
   status;
   code;
@@ -57,6 +58,17 @@ export async function refreshAuth() {
   });
   return refreshPromise;
 }
+export function restoreAuth() {
+  const restore = async () => ((await api('/auth/session')).authenticated ? rotateRefresh() : null);
+  // Checking and rotating must share the lock. A concurrent GET with the old
+  // cookie can otherwise report false after another tab has already rotated it.
+  restoration ||= (
+    navigator.locks ? navigator.locks.request('eventora-session-refresh', restore) : restore()
+  ).finally(() => {
+    restoration = null;
+  });
+  return restoration;
+}
 export async function api(path, options = {}, retry = true) {
   const headers = new Headers(options.headers);
   if (options.body && !(options.body instanceof FormData))
@@ -80,7 +92,11 @@ export async function api(path, options = {}, retry = true) {
     return api(path, options, false);
   }
   if (response.status === 204) return undefined;
-  if (response.ok && response.headers.get('content-type')?.includes('text/csv'))
+  if (
+    response.ok &&
+    (response.headers.get('content-type')?.includes('text/csv') ||
+      response.headers.get('content-type')?.includes('application/octet-stream'))
+  )
     return await response.blob();
   const json = await response.json().catch(() => ({}));
   if (!response.ok)

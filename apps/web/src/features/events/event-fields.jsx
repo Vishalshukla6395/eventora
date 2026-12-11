@@ -1,4 +1,6 @@
 import { Field, ImageField, TextField } from '../../components/common/fields';
+import { Button } from '../../components/ui/button';
+import { Plus, Trash2 } from 'lucide-react';
 export function localDateValue(value) {
   if (!value) return '';
   const date = new Date(value);
@@ -130,6 +132,65 @@ export function EventFields({ input, update, step }) {
     <div className="form-stack">
       <ImageField label="Event banner" value={input.banner} onChange={(v) => update('banner', v)} />
       <ImageField label="Event logo" value={input.logo} onChange={(v) => update('logo', v)} />
+      <section className="gallery-editor" aria-label="Event gallery">
+        <div className="row-between">
+          <h3>Event gallery</h3>
+          <span className="muted">{(input.gallery || []).length}/12 images</span>
+        </div>
+        {(input.gallery || []).map((item, index) => (
+          <div className="gallery-editor-item" key={index}>
+            <ImageField
+              label={`Gallery image ${index + 1}`}
+              value={item.url}
+              onChange={(url) =>
+                update(
+                  'gallery',
+                  input.gallery.map((value, i) => (i === index ? { ...value, url } : value)),
+                )
+              }
+            />
+            <TextField
+              label={`Image ${index + 1} description`}
+              value={item.alt}
+              onChange={(alt) =>
+                update(
+                  'gallery',
+                  input.gallery.map((value, i) => (i === index ? { ...value, alt } : value)),
+                )
+              }
+              required
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                update(
+                  'gallery',
+                  input.gallery.filter((_, i) => i !== index),
+                )
+              }
+            >
+              <Trash2 size={14} />
+              Remove image {index + 1}
+            </Button>
+          </div>
+        ))}
+        <Button
+          variant="outline"
+          disabled={(input.gallery || []).length >= 12}
+          onClick={() => update('gallery', [...(input.gallery || []), { url: '', alt: '' }])}
+        >
+          <Plus size={16} />
+          Add gallery image
+        </Button>
+      </section>
+      <TextField
+        label="Promotional video link"
+        value={input.videoUrl || ''}
+        onChange={(value) => update('videoUrl', value)}
+        placeholder="https://www.youtube.com/watch?v=…"
+        hint="An HTTPS link. Visitors choose when to open it; no autoplay or tracking embed."
+      />
       <TextField
         label="Overall event capacity"
         type="number"

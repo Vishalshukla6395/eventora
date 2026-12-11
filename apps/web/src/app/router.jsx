@@ -18,6 +18,7 @@ const ParticipantsPage = lazy(() => import('../features/participants/participant
 const SettingsPage = lazy(() => import('../features/organizations/settings-page'));
 const PublicEventPage = lazy(() => import('../features/public-events/public-event-page'));
 const TicketPage = lazy(() => import('../features/public-events/ticket-page'));
+const AdminPage = lazy(() => import('../features/admin/admin-page'));
 function Root() {
   return (
     <Suspense
@@ -63,6 +64,7 @@ export const router = createBrowserRouter([
       { path: '/', element: <Navigate to="/app" replace /> },
       { path: '/login', element: <AuthPage /> },
       { path: '/signup', element: <AuthPage signup /> },
+      { path: '/admin/*', element: <AdminPage /> },
       { path: '/event/:slug', element: <PublicEventPage /> },
       { path: '/ticket/:token', element: <TicketPage /> },
       { path: '/app/preview/:eventId', element: <PublicEventPage preview /> },

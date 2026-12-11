@@ -94,7 +94,7 @@ export default function EventOverview() {
           <section className="panel section-block">
             <div className="panel-heading">
               <div>
-                <h2>A few steps to your opening moment</h2>
+                <h2>Ready to publish</h2>
                 <p>Finish the essentials, then share your event with the world.</p>
               </div>
               <span className="muted">{checks.filter((c) => c.done).length}/4</span>
@@ -168,7 +168,7 @@ export default function EventOverview() {
         <EventArtwork event={event} />
         <div className="panel-body">
           <span className="small-kicker">THE DETAILS</span>
-          <h2>{event.name}</h2>
+          <h2>Event summary</h2>
           <p>
             <CalendarDays size={17} />
             {formatDate(event.startsAt, {

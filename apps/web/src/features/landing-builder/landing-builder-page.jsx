@@ -44,7 +44,7 @@ export default function LandingBuilderPage() {
       {draft.guard}
       <div className="builder-toolbar">
         <div>
-          <h2>Your page, your way.</h2>
+          <h2>Landing page</h2>
           <span className="save-status" role="status">
             {draft.saving
               ? 'Saving changes…'

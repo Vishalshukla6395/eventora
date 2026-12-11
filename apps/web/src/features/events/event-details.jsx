@@ -12,7 +12,7 @@ export default function EventDetails() {
       {draft.guard}
       <div className="content-header">
         <div>
-          <h2>Set the scene.</h2>
+          <h2>Event details</h2>
           <p>The practical details your participants need.</p>
         </div>
         <Button onClick={() => draft.save()} disabled={!draft.dirty || draft.saving}>

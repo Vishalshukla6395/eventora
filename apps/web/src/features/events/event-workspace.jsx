@@ -59,7 +59,7 @@ export default function EventWorkspace() {
             variant="outline"
             size="icon"
             aria-label="Copy public link"
-            disabled={event.status !== 'published'}
+            disabled={event.status !== 'published' || event.moderationStatus === 'taken_down'}
             onClick={() =>
               void navigator.clipboard
                 .writeText(`${window.location.origin}/event/${event.slug}`)
@@ -75,7 +75,11 @@ export default function EventWorkspace() {
               Preview
             </Link>
           </Button>
-          {event.status === 'published' ? (
+          {event.moderationStatus === 'taken_down' ? (
+            <Button variant="outline" disabled>
+              Event taken down
+            </Button>
+          ) : event.status === 'published' ? (
             <Button asChild>
               <a href={`/event/${event.slug}`} target="_blank" rel="noreferrer">
                 <ExternalLink size={16} />
@@ -109,6 +113,12 @@ export default function EventWorkspace() {
           </NavLink>
         ))}
       </nav>
+      {event.moderationStatus === 'taken_down' && (
+        <div className="inline-error" role="status">
+          <strong>This event has been taken down by platform moderation.</strong>
+          <p>{event.moderationReason} Contact support to request a review.</p>
+        </div>
+      )}
       <Outlet context={query.data} />
     </>
   );
