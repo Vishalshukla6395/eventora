@@ -16,6 +16,8 @@ const schema = z
     COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     UPLOAD_DIRECTORY: z.string().min(1).default('.local/registration-files'),
+    MEDIA_PROVIDER: z.enum(['auto', 'local', 'cloudinary']).default('auto'),
+    MEDIA_DIRECTORY: z.string().min(1).default('.local/event-images'),
     UPLOAD_QUOTA_MB: z.coerce.number().int().min(1).max(100000).default(250),
     SMTP_HOST: z.string().default(''),
     SMTP_PORT: z.coerce.number().default(587),

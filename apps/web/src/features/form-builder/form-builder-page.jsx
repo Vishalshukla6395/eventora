@@ -25,6 +25,7 @@ import { Pending } from '../../components/common/feedback';
 import { SortableList } from '../../components/common/sortable-list';
 import { DynamicForm } from './dynamic-form';
 const presets = [
+  { label: 'Full name', type: 'text', id: 'fullName', icon: Type },
   { label: 'Phone number', type: 'phone', id: 'phone', icon: Phone },
   { label: 'College / university', type: 'text', id: 'college', icon: GraduationCap },
   { label: 'Company', type: 'text', id: 'company', icon: Building2 },
@@ -42,7 +43,8 @@ export default function FormBuilderPage() {
   const fields = draft.input.form,
     field = fields.find((f) => f.id === selected);
   const parsed = formSchema.safeParse(fields);
-  const locked = field && ['email', 'fullName'].includes(field.id);
+  const locked = field?.id === 'email';
+  const identityType = field && ['email', 'fullName'].includes(field.id);
   function update(patch) {
     draft.update(
       'form',
@@ -79,7 +81,7 @@ export default function FormBuilderPage() {
             {draft.saving ? 'Saving…' : draft.dirty ? 'Unsaved changes' : 'All changes saved'}
           </span>
         </div>
-        <span className="muted builder-subnote">Full name and email are always collected.</span>
+        <span className="muted builder-subnote">Email is required for ticket delivery.</span>
         <Button onClick={() => draft.save()} disabled={!draft.dirty || draft.saving}>
           {draft.saving ? (
             <Pending />
@@ -174,7 +176,7 @@ export default function FormBuilderPage() {
                   <select
                     id={id}
                     value={field.type}
-                    disabled={locked}
+                    disabled={identityType}
                     onChange={(e) => {
                       const type = e.target.value;
                       update({
@@ -205,7 +207,7 @@ export default function FormBuilderPage() {
               </label>
               {locked && (
                 <p className="editor-tip">
-                  This identity field is required for registration and confirmation.
+                  Email stays required so every participant receives a confirmation and ticket.
                 </p>
               )}
               <TextField
@@ -364,7 +366,7 @@ export default function FormBuilderPage() {
             'form',
             fields.filter((f) => f.id !== remove),
           );
-          setSelected(fields[0]?.id);
+          setSelected(fields.find((f) => f.id !== remove)?.id);
           setRemove(null);
         }}
       />

@@ -17,7 +17,7 @@ import { ticketRoutes } from './modules/tickets/ticket.routes.js';
 import { participantRoutes } from './modules/participants/participant.routes.js';
 import { analyticsRoutes } from './modules/analytics/analytics.routes.js';
 import { publicRoutes } from './modules/public-events/public.routes.js';
-import { mediaRoutes } from './modules/media/media.routes.js';
+import { mediaRoutes, publicMediaRoutes } from './modules/media/media.routes.js';
 import { organizationRoutes } from './modules/organizations/organization.routes.js';
 import { openapi } from './openapi.js';
 import { adminRoutes } from './modules/admin/admin.routes.js';
@@ -65,6 +65,7 @@ export function createApp() {
   app.use('/api/v1', csrf);
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1/public', publicRoutes);
+  app.use('/api/v1/media/assets', publicMediaRoutes);
   app.use('/api/v1/admin', adminRoutes);
   app.use('/api/v1', authenticate);
   app.use('/api/v1/organizations', organizationRoutes);

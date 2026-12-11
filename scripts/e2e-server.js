@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 const repl = await MongoMemoryReplSet.create({
   binary: { version: '8.0.17' },
   replSet: { count: 1 },
@@ -13,6 +15,10 @@ Object.assign(process.env, {
   JWT_SECRET: randomBytes(48).toString('hex'),
   SMTP_HOST: '',
   CLOUDINARY_CLOUD_NAME: '',
+  CLOUDINARY_API_KEY: '',
+  CLOUDINARY_API_SECRET: '',
+  MEDIA_PROVIDER: 'auto',
+  MEDIA_DIRECTORY: `.local/e2e-media-${process.pid}`,
   COOKIE_SECURE: 'false',
   TRUST_PROXY: '0',
   UPLOAD_DIRECTORY: `.local/e2e-uploads-${process.pid}`,
@@ -47,6 +53,13 @@ async function stop() {
   await repl.stop();
   const { rm } = await import('node:fs/promises');
   await rm(process.env.UPLOAD_DIRECTORY, { recursive: true, force: true });
+  const ownedMediaDirectory = resolve(
+    fileURLToPath(new URL('../', import.meta.url)),
+    `.local/e2e-media-${process.pid}`,
+  );
+  if (resolve(process.env.MEDIA_DIRECTORY) !== ownedMediaDirectory)
+    throw new Error('Refusing to clean an unexpected media directory');
+  await rm(ownedMediaDirectory, { recursive: true, force: true });
   process.exit(0);
 }
 process.on('SIGTERM', stop);

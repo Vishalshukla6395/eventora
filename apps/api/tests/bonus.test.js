@@ -18,6 +18,7 @@ import { TicketModel } from '../src/modules/tickets/ticket.model.js';
 import { RegistrationModel } from '../src/modules/registrations/registration.model.js';
 import { RegistrationFileModel } from '../src/modules/uploads/upload.model.js';
 import { cleanupExpiredFiles, uploadDirectory } from '../src/modules/uploads/upload.service.js';
+import { mediaDirectory } from '../src/modules/media/media.routes.js';
 const app = createApp(),
   origin = 'http://127.0.0.1:5173';
 const password = 'Test-privileged-password-99';
@@ -152,6 +153,7 @@ afterAll(async () => {
   await mongoose.disconnect();
   await replica?.stop();
   await rm(uploadDirectory, { recursive: true, force: true });
+  await rm(mediaDirectory, { recursive: true, force: true });
 });
 
 describe('platform authentication and authorization', () => {
@@ -453,13 +455,137 @@ describe('private participant files', () => {
 });
 
 describe('media provider boundary and shared definitions', () => {
+  it('uploads to local disk without credentials, persists artwork and serves exact public bytes across app instances', async () => {
+    expect(env.MEDIA_PROVIDER).toBe('auto');
+    expect(env.CLOUDINARY_CLOUD_NAME).toBe('');
+    const post = () => call(org, 'post', '/media');
+    const uploaded = await post().attach('file', png, {
+      filename: '../../art.png',
+      contentType: 'image/png',
+    });
+    expect(uploaded.status).toBe(201);
+    const url = uploaded.body.data.url;
+    expect(url).toMatch(/^\/api\/v1\/media\/assets\/[a-f0-9]{64}$/);
+    const asset = await mongoose.models.MediaAsset.findOne({ organizationId: org.id, url }).lean();
+    expect(asset).toMatchObject({ provider: 'local', mimeType: 'image/png', bytes: png.length });
+    expect((await readFile(join(mediaDirectory, asset.publicId))).equals(png)).toBe(true);
+    const artwork = await request(createApp()).get(url);
+    expect(artwork.status).toBe(200);
+    expect(artwork.headers['content-type']).toMatch(/^image\/png/);
+    expect(artwork.headers['x-content-type-options']).toBe('nosniff');
+    expect(artwork.body.equals(png)).toBe(true);
+    const { e } = await event({ banner: url, gallery: [{ url, alt: 'Local artwork' }] });
+    const publicEvent = await request(app).get(`/api/v1/public/events/${e.slug}`);
+    expect(publicEvent.body.data.event.banner).toBe(url);
+    expect(publicEvent.body.data.event.gallery[0].url).toBe(url);
+    expect((await request(app).get(`/api/v1/media/assets/${'f'.repeat(64)}`)).status).toBe(404);
+    expect((await request(app).get('/api/v1/media/assets/secret.env')).status).toBe(404);
+    expect((await request(app).delete(url)).status).toBe(403);
+    expect((await call(foreign, 'delete', `/media/assets/${asset.publicId}`)).status).toBe(404);
+    expect((await request(app).post('/api/v1/media').attach('file', png, 'art.png')).status).toBe(
+      403,
+    );
+    expect(
+      (
+        await post().attach('file', Buffer.from('<svg onload="alert(1)"/>'), {
+          filename: 'art.png',
+          contentType: 'image/png',
+        })
+      ).status,
+    ).toBe(422);
+    expect(
+      (await post().attach('file', png, { filename: 'art.jpg', contentType: 'image/jpeg' })).status,
+    ).toBe(422);
+    expect((await post().attach('file', Buffer.alloc(6 * 1024 * 1024), 'large.png')).status).toBe(
+      413,
+    );
+    await rm(join(mediaDirectory, asset.publicId));
+    const missing = await request(app).get(url);
+    expect(missing.status).toBe(404);
+    expect(missing.headers['cache-control'] || '').not.toContain('immutable');
+  });
+  it('enforces the same phone validation at signup, profile, event create and event update', async () => {
+    for (const phone of ['abcdefg', '-------', '123456', '+1234567890123456']) {
+      const signup = await call(org, 'post', '/auth/signup', {
+        name: 'Invalid studio',
+        email: `${randomUUID()}@example.test`,
+        password,
+        phone,
+      });
+      expect(signup.status).toBe(422);
+      expect(
+        (await call(org, 'put', '/organizations/me', { name: 'Invalid studio', phone })).status,
+      ).toBe(422);
+      expect(
+        (await call(org, 'post', '/events', { name: 'Invalid event', contactPhone: phone })).status,
+      ).toBe(422);
+    }
+    const valid = { name: 'Validated studio', phone: '+1 (202) 555-0123' };
+    expect((await call(org, 'put', '/organizations/me', valid)).body.data.phone).toBe(valid.phone);
+    const created = await call(org, 'post', '/events', {
+      name: 'Validated phone event',
+      contactPhone: valid.phone,
+    });
+    expect(created.status).toBe(201);
+    const current = created.body.data;
+    const input = eventInputSchema.parse(current);
+    expect(
+      (
+        await call(org, 'put', `/events/${current._id}`, {
+          revision: current.revision,
+          input: { ...input, contactPhone: 'letters' },
+        })
+      ).status,
+    ).toBe(422);
+    expect(
+      (
+        await call(org, 'put', `/events/${current._id}`, {
+          revision: current.revision,
+          input: { ...input, contactPhone: '' },
+        })
+      ).status,
+    ).toBe(200);
+  });
+  it('registers with optional or removed names and keeps email delivery and historical snapshots intact', async () => {
+    for (const form of [
+      [{ ...defaultForm()[0], required: false, label: 'Preferred name' }, defaultForm()[1]],
+      [defaultForm()[1]],
+    ]) {
+      const { e, ticket } = await event({ form });
+      const input = {
+        ticketId: String(ticket._id),
+        idempotencyKey: randomUUID(),
+        answers: { email: `${randomUUID()}@example.test` },
+      };
+      const response = await publicPost(org, e, input);
+      expect(response.status).toBe(201);
+      expect(response.body.data.name).toBe('Attendee');
+      const stored = await RegistrationModel.findOne({ eventId: e.id });
+      expect(stored.name).toBe('Attendee');
+      expect(stored.answers.find((answer) => answer.id === 'email')).toMatchObject({
+        label: 'Email address',
+        type: 'email',
+        value: input.answers.email,
+      });
+      expect(
+        await mongoose.models.EmailDelivery.exists({ registrationId: stored._id }),
+      ).toBeTruthy();
+      const ticketView = await request(app).get(
+        `/api/v1/public/tickets/${response.body.data.qrToken}`,
+      );
+      expect(ticketView.status).toBe(200);
+      expect(JSON.stringify(ticketView.body)).not.toContain(input.answers.email);
+    }
+  });
   it('validates Cloudinary upload options and metadata, rejects MIME spoofing, and surfaces provider failure', async () => {
     const saved = {
+      provider: env.MEDIA_PROVIDER,
       cloud: env.CLOUDINARY_CLOUD_NAME,
       key: env.CLOUDINARY_API_KEY,
       secret: env.CLOUDINARY_API_SECRET,
     };
     env.CLOUDINARY_CLOUD_NAME = 'contract-test';
+    env.MEDIA_PROVIDER = 'cloudinary';
     env.CLOUDINARY_API_KEY = 'contract-test';
     env.CLOUDINARY_API_SECRET = 'contract-test';
     try {
@@ -493,7 +619,12 @@ describe('media provider boundary and shared definitions', () => {
         resource_type: 'image',
         allowed_formats: ['jpg', 'png', 'webp'],
       });
-      expect(await mongoose.models.MediaAsset.countDocuments({ organizationId: org.id })).toBe(1);
+      expect(
+        await mongoose.models.MediaAsset.countDocuments({
+          organizationId: org.id,
+          provider: 'cloudinary',
+        }),
+      ).toBe(1);
       expect(
         (await media().attach('file', png, { filename: 'image.jpg', contentType: 'image/jpeg' }))
           .status,
@@ -520,6 +651,7 @@ describe('media provider boundary and shared definitions', () => {
           .status,
       ).toBe(503);
     } finally {
+      env.MEDIA_PROVIDER = saved.provider;
       env.CLOUDINARY_CLOUD_NAME = saved.cloud;
       env.CLOUDINARY_API_KEY = saved.key;
       env.CLOUDINARY_API_SECRET = saved.secret;

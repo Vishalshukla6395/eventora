@@ -120,7 +120,7 @@ export async function registerParticipant(slug, input, uploadSessionSecret) {
             idempotencyKey: input.idempotencyKey,
             payloadHash,
             qrToken: randomBytes(32).toString('hex'),
-            name: String(answers.fullName),
+            name: answers.fullName ? String(answers.fullName) : 'Attendee',
             email,
             phone: String(answers.phone || ''),
             eventName: event.name,

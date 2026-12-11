@@ -32,18 +32,44 @@ test('file registration, gallery, video, private download, admin moderation and 
   await page.getByLabel('Starts at').fill('2030-05-20T10:00');
   await page.getByLabel('Ends at').fill('2030-05-20T18:00');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  const brandingUrls = [];
+  for (const label of ['Event banner', 'Event logo']) {
+    const image = page
+      .locator('.image-field')
+      .filter({ has: page.getByLabel(label, { exact: true }) });
+    await image
+      .locator('input[type="file"]')
+      .setInputFiles({ name: 'branding.png', mimeType: 'image/png', buffer: png });
+    await expect(page.getByLabel(label, { exact: true })).toHaveValue(
+      /^\/api\/v1\/media\/assets\/[a-f0-9]{64}$/,
+    );
+    brandingUrls.push(await page.getByLabel(label, { exact: true }).inputValue());
+  }
   await page.getByRole('button', { name: 'Add gallery image', exact: true }).click();
-  await page
-    .getByLabel('Gallery image 1', { exact: true })
-    .fill('https://images.example.test/event.png');
+  const firstImage = page
+    .locator('.image-field')
+    .filter({ has: page.getByLabel('Gallery image 1', { exact: true }) });
+  await firstImage
+    .locator('input[type="file"]')
+    .setInputFiles({ name: 'artwork.png', mimeType: 'image/png', buffer: png });
+  await expect(page.getByLabel('Gallery image 1', { exact: true })).toHaveValue(
+    /^\/api\/v1\/media\/assets\/[a-f0-9]{64}$/,
+  );
+  const firstUrl = await page.getByLabel('Gallery image 1', { exact: true }).inputValue();
   await page.getByLabel('Image 1 description').fill('A creative workshop');
   await page
     .getByLabel('Promotional video link')
     .fill('https://www.youtube.com/watch?v=eventora-demo');
   await page.getByRole('button', { name: 'Add gallery image', exact: true }).click();
-  await page
-    .getByLabel('Gallery image 2', { exact: true })
-    .fill('https://images.example.test/second.png');
+  const secondImage = page
+    .locator('.image-field')
+    .filter({ has: page.getByLabel('Gallery image 2', { exact: true }) });
+  await secondImage
+    .locator('input[type="file"]')
+    .setInputFiles({ name: 'second.png', mimeType: 'image/png', buffer: png });
+  await expect(page.getByLabel('Gallery image 2', { exact: true })).toHaveValue(
+    /^\/api\/v1\/media\/assets\/[a-f0-9]{64}$/,
+  );
   await page.getByLabel('Image 2 description').fill('The community in conversation');
   await page.getByRole('button', { name: 'Create event', exact: true }).click();
   await expect(page.getByRole('heading', { name: eventName, exact: true })).toBeVisible();
@@ -67,17 +93,29 @@ test('file registration, gallery, video, private download, admin moderation and 
     .getByRole('link', { name: 'View event', exact: true })
     .getAttribute('href');
   const visitor = await browser.newContext();
-  await visitor.route('https://images.example.test/**', (route) =>
-    route.fulfill({ body: png, contentType: 'image/png' }),
-  );
   const publicPage = await visitor.newPage();
   await publicPage.goto(`http://127.0.0.1:5174${publicPath}`);
+  for (const url of brandingUrls) {
+    const image = publicPage.locator(`img[src="${url}"]`).first();
+    await expect(image).toBeVisible();
+    await expect
+      .poll(() => image.evaluate((img) => img.complete && img.naturalWidth > 0))
+      .toBe(true);
+  }
   await expect(publicPage.getByRole('link', { name: 'Watch the event film' })).toHaveAttribute(
     'href',
     'https://www.youtube.com/watch?v=eventora-demo',
   );
   await publicPage.getByRole('button', { name: 'View image: A creative workshop' }).click();
   await expect(publicPage.getByRole('dialog')).toBeVisible();
+  const publicImage = publicPage.getByRole('dialog').getByRole('img');
+  await expect(publicImage).toHaveAttribute('src', firstUrl);
+  await expect
+    .poll(() => publicImage.evaluate((img) => img.complete && img.naturalWidth > 0))
+    .toBe(true);
+  await publicPage.reload();
+  await publicPage.getByRole('button', { name: 'View image: A creative workshop' }).click();
+  await expect(publicPage.getByRole('dialog').getByRole('img')).toHaveAttribute('src', firstUrl);
   await publicPage.getByRole('button', { name: 'Next image', exact: true }).click();
   await expect(publicPage.getByRole('dialog').getByRole('img')).toHaveAttribute(
     'alt',

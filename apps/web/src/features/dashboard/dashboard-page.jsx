@@ -154,7 +154,7 @@ export default function DashboardPage() {
                   <div>
                     <strong>{event.name}</strong>
                     <small>
-                      {formatDate(event.endsAt)} ? {event.registered} registered
+                      {formatDate(event.endsAt)} · {event.registered} registered
                     </small>
                   </div>
                   <ArrowUpRight size={17} />

@@ -79,7 +79,32 @@ export const openapi = {
     '/events/{eventId}/participants/{participantId}/email': {
       post: operation('Retry failed confirmation email'),
     },
-    '/media': { post: operation('Upload JPEG, PNG or WebP to Cloudinary') },
+    '/media': { post: operation('Upload JPEG, PNG or WebP to local storage or Cloudinary') },
+    '/media/assets/{assetId}': {
+      get: {
+        ...operation('Read public local artwork; participant attachments are excluded', false),
+        parameters: [
+          {
+            name: 'assetId',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+          },
+        ],
+        responses: {
+          200: {
+            description: 'Public raster image',
+            content: Object.fromEntries(
+              ['image/jpeg', 'image/png', 'image/webp'].map((type) => [
+                type,
+                { schema: { type: 'string', format: 'binary' } },
+              ]),
+            ),
+          },
+          404: response[404],
+        },
+      },
+    },
     '/public/events/{slug}': { get: operation('Published event and availability', false) },
     '/public/events/{slug}/registrations': {
       post: operation('Atomically register participant', false),

@@ -1,5 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { answersSchema, defaultForm, formSchema, newSection, landingSchema } from './index.js';
+import {
+  answersSchema,
+  defaultForm,
+  formSchema,
+  newSection,
+  landingSchema,
+  organizationSchema,
+  eventInputSchema,
+  phoneSchema,
+  mediaUrl,
+} from './index.js';
 const field = (type, extras = {}) => ({
   id: type,
   type,
@@ -12,6 +22,79 @@ const field = (type, extras = {}) => ({
   ...extras,
 });
 describe('stored form definitions', () => {
+  it('shares phone rules across signup, profile, event contacts, sections and registration answers', () => {
+    const signup = {
+      name: 'Phone studio',
+      email: 'phone@example.test',
+      password: 'Long-password-99',
+    };
+    const profile = organizationSchema.omit({ email: true, password: true });
+    for (const phone of [
+      'abcdefg',
+      '-------',
+      '() () ()',
+      '123456',
+      '+1234567890123456',
+      '123+4567890',
+      '1234567 ext 8',
+    ]) {
+      expect(phoneSchema.safeParse(phone).success).toBe(false);
+      expect(organizationSchema.safeParse({ ...signup, phone }).success).toBe(false);
+      expect(profile.safeParse({ name: signup.name, phone }).success).toBe(false);
+      expect(eventInputSchema.safeParse({ name: 'Phone event', contactPhone: phone }).success).toBe(
+        false,
+      );
+      expect(answersSchema([field('phone')]).safeParse({ phone }).success).toBe(false);
+      expect(
+        landingSchema.safeParse({
+          template: 'conference',
+          accent: '#123456',
+          font: 'sans',
+          sections: [{ ...newSection('contact'), phone }],
+        }).success,
+      ).toBe(false);
+    }
+    for (const phone of ['+91 99999 99999', '+1 (202) 555-0123', '020-123-4567', ' 1234567 ']) {
+      expect(organizationSchema.parse({ ...signup, phone }).phone).toBe(phone.trim());
+      expect(profile.parse({ name: signup.name, phone }).phone).toBe(phone.trim());
+      expect(
+        eventInputSchema.parse({ name: 'Phone event', contactPhone: phone }).contactPhone,
+      ).toBe(phone.trim());
+    }
+    expect(
+      eventInputSchema.parse({ name: 'Optional phone', contactPhone: '   ' }).contactPhone,
+    ).toBe('');
+    expect(organizationSchema.safeParse({ ...signup, phone: '' }).success).toBe(false);
+  });
+  it('allows optional or removed full name, keeps email required and preserves identity types', () => {
+    expect(formSchema.safeParse([defaultForm()[1]]).success).toBe(true);
+    expect(
+      formSchema.safeParse([
+        { ...defaultForm()[0], label: 'Preferred name', required: false },
+        defaultForm()[1],
+      ]).success,
+    ).toBe(true);
+    expect(
+      formSchema.safeParse([{ ...defaultForm()[0], type: 'number' }, defaultForm()[1]]).success,
+    ).toBe(false);
+    expect(formSchema.safeParse([{ ...defaultForm()[1], required: false }]).success).toBe(false);
+    expect(formSchema.safeParse([{ ...defaultForm()[1], type: 'text' }]).success).toBe(false);
+  });
+  it('only accepts opaque local asset URLs for images, while video links remain HTTPS-only', () => {
+    const asset = `/api/v1/media/assets/${'a'.repeat(64)}`;
+    expect(mediaUrl.safeParse(asset).success).toBe(true);
+    for (const value of [
+      '/private/file',
+      asset + '?x=1',
+      asset + '/../secret',
+      'javascript:alert(1)',
+      '//example.com/image',
+    ])
+      expect(mediaUrl.safeParse(value).success).toBe(false);
+    expect(
+      eventInputSchema.safeParse({ name: 'Video event', banner: asset, videoUrl: asset }).success,
+    ).toBe(false);
+  });
   it('validates every field type and range on actual answers', () => {
     const fields = [
       ...defaultForm(),

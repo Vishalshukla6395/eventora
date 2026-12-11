@@ -4,10 +4,28 @@ export const idSchema = z
   .min(1)
   .max(80)
   .regex(/^[a-zA-Z0-9_-]+$/);
-export const mediaUrl = z.union([
+const httpsUrl = z.union([
   z.literal(''),
   z.url().refine((url) => url.startsWith('https://'), 'Use an HTTPS image URL'),
 ]);
+export const mediaUrl = z.union([
+  httpsUrl,
+  z
+    .string()
+    .regex(/^\/api\/v1\/media\/assets\/[a-f0-9]{64}$/, 'Use an uploaded image or HTTPS image URL'),
+]);
+export const phoneSchema = z
+  .string()
+  .trim()
+  .max(25)
+  .refine(
+    (value) => /^\+?[0-9 ()-]+$/.test(value) && /^[0-9]{7,15}$/.test(value.replace(/\D/g, '')),
+    'Enter a valid phone number with 7–15 digits',
+  );
+export const optionalPhoneSchema = z
+  .string()
+  .trim()
+  .pipe(z.union([z.literal(''), phoneSchema]));
 const title = z.string().max(180);
 const body = z.string().max(8000);
 const base = { id: idSchema, enabled: z.boolean().default(true) };
@@ -54,7 +72,7 @@ export const sectionSchema = z.discriminatedUnion('type', [
     type: z.literal('contact'),
     title,
     email: z.union([z.literal(''), z.email()]),
-    phone: z.string().max(30),
+    phone: optionalPhoneSchema,
   }),
   z.object({ ...base, type: z.literal('registration'), title, description: body }),
 ]);
@@ -243,13 +261,13 @@ export const fieldSchema = z
   });
 export const formSchema = z
   .array(fieldSchema)
-  .min(2)
+  .min(1)
   .max(40)
   .superRefine((fields, ctx) => {
     if (new Set(fields.map((f) => f.id)).size !== fields.length)
       ctx.addIssue({ code: 'custom', message: 'Field IDs must be unique' });
-    if (!fields.some((f) => f.id === 'fullName' && f.type === 'text' && f.required))
-      ctx.addIssue({ code: 'custom', message: 'A required full name field is necessary' });
+    if (fields.some((f) => f.id === 'fullName' && f.type !== 'text'))
+      ctx.addIssue({ code: 'custom', message: 'The full name field must use short text' });
     if (!fields.some((f) => f.id === 'email' && f.type === 'email' && f.required))
       ctx.addIssue({
         code: 'custom',
@@ -316,7 +334,7 @@ export function answersSchema(fields) {
             .max(254)
             .transform((v) => v.toLowerCase()),
         );
-      if (f.type === 'phone') value = s.regex(/^\+?[0-9 ()-]{7,25}$/, 'Enter a valid phone number');
+      if (f.type === 'phone') value = s.pipe(phoneSchema);
       if (f.type === 'date')
         value = s.refine(
           (v) =>
@@ -339,7 +357,7 @@ export const organizationSchema = z.object({
     .email()
     .max(254)
     .transform((v) => v.toLowerCase()),
-  phone: z.string().trim().min(7).max(25),
+  phone: phoneSchema,
   password: z
     .string()
     .min(10)
@@ -384,7 +402,7 @@ export const eventInputSchema = z
     venue: z.string().max(500).default(''),
     organizerName: z.string().max(150).default(''),
     contactEmail: z.union([z.literal(''), z.email()]).default(''),
-    contactPhone: z.string().max(30).default(''),
+    contactPhone: optionalPhoneSchema.default(''),
     banner: mediaUrl.default(''),
     logo: mediaUrl.default(''),
     gallery: z
@@ -396,7 +414,7 @@ export const eventInputSchema = z
       )
       .max(12)
       .default([]),
-    videoUrl: mediaUrl.default(''),
+    videoUrl: httpsUrl.default(''),
     capacity: z.number().int().min(1).max(1000000).default(200),
     registrationOpensAt: dateString.default(''),
     registrationClosesAt: dateString.default(''),
