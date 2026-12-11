@@ -7,5 +7,12 @@
   "externalSMTP": "disabled",
   "browserErrors": [],
   "recordingWallSeconds": 222,
-  "durationVerification": "WebM metadata read with Playwright-bundled FFmpeg"
+  "durationVerification": "WebM metadata read with Playwright-bundled FFmpeg",
+  "playbackVerification": {
+    "checkedAt": "2026-12-11T16:44:46.636Z",
+    "player": "Chromium",
+    "playedToEnd": true,
+    "playbackRate": 8,
+    "decodeError": null
+  }
 }

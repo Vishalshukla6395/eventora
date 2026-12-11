@@ -2,11 +2,20 @@
 
 **Thoughtful events. Lasting connections.**
 
-An organization-owned event workspace: create an event, design its public page, configure a registration form and free tickets, publish, and manage participants. Built for the Addon Shareware hiring assignment dated 8 December 2026.
+Eventora is a multi-tenant event management and registration platform. Organizations create branded event pages, build registration forms, offer free ticket categories and manage participants from one workspace.
 
-All application source, configuration, scripts and tests use **JavaScript and JSX**, following the user's later instruction. Zod provides shared runtime validation. There are no TypeScript application files or compilation steps.
+Built with **MongoDB, Express, React and Node.js**, using **JavaScript and JSX** throughout. Shared Zod contracts validate event configuration and participant answers in the browser and API.
 
 ![Eventora organizer workspace](docs/screenshots/dashboard.png)
+
+## Feature highlights
+
+- **Visual landing builder:** two templates, ten section types, colors/fonts, shared preview and public rendering, plus pointer and keyboard drag-and-drop.
+- **Dynamic forms:** nine core controls and private file uploads, custom options, required fields and min/max validation.
+- **Free ticketing:** multiple categories, registration windows, remaining seats and transactional capacity protection.
+- **Organizer workspace:** event lifecycle controls, registration analytics, participant search/filters/pagination and CSV export.
+- **Platform administration:** separate authentication, owner/moderator/auditor permissions, organization suspension and audited event moderation.
+- **Event presentation:** image galleries, promotional video links, confirmation pages and downloadable QR tickets.
 
 ## Run locally
 
@@ -23,12 +32,22 @@ In another terminal at the repository root:
 
 ```powershell
 npm run seed
+npm run admin:create -- --demo
 npm run dev
 ```
 
 Open the URL printed by Vite (default **http://127.0.0.1:5173**, also accessible as **http://localhost:5173**). Vite reads the API `WEB_URL` port and fails clearly if it is occupied; it does not silently switch to a different origin. Development accepts both loopback hostnames on the configured `WEB_URL` port and protocol. Production accepts only the configured origin. API: http://127.0.0.1:4100/api/v1/health. Interactive API documentation through the same-origin proxy: http://127.0.0.1:5173/api/docs.
 
-The seed writes credentials to **`.local/demo-access.txt`**, which is ignored by Git. The demo organization email is `hello@eventora.demo`; the password is generated locally or comes from `DEMO_PASSWORD`. Read the file locally; do not publish its contents. The public sample is `/event/design-matters-summit-demo`.
+### Demo accounts
+
+| Account        | Sign-in route  | Email                 | Generated password        |
+| -------------- | -------------- | --------------------- | ------------------------- |
+| Organization   | `/login`       | `hello@eventora.demo` | `.local/demo-access.txt`  |
+| Platform owner | `/admin/login` | `admin@eventora.demo` | `.local/admin-access.txt` |
+
+The setup commands above create both accounts and write their credentials to ignored local files. Passwords are generated separately on each installation; no working password is published in this repository. Read them locally with `Get-Content .local/demo-access.txt` and `Get-Content .local/admin-access.txt` in PowerShell, or open the files in your editor. Existing administrator credentials are preserved on reruns. Keep the generated environment and credential files together; changing `DEMO_PASSWORD` does not reset an existing seeded account.
+
+Public sample: `/event/design-matters-summit-demo`. The completed clean-checkout audit verified repeat seeding and both generated-account logins. See [verification evidence](docs/VERIFICATION.md).
 
 The seed is idempotent and never sends email. It adds six fictional events and 142 fictional participants in a dedicated demo database. Existing configuration is retained on reruns, while allocation counters are reconciled with actual registrations. Demo participants use undeliverable `.invalid` addresses. The dashboard queries these database records; no metrics or growth figures are fabricated in the UI.
 
@@ -70,6 +89,17 @@ Saving is explicit. Unsaved edits prompt before in-app navigation and browser de
 
 ![Registration form builder](docs/screenshots/form-builder.png)
 
+![Platform administration overview](docs/screenshots/admin-overview.png)
+
+<details>
+<summary>View the complete public event page</summary>
+
+![Public event page](docs/screenshots/public-event.png)
+
+</details>
+
+Screenshots use fictional demonstration data. No private ticket or credential screenshot is included.
+
 ## Platform administration
 
 ```powershell
@@ -92,7 +122,7 @@ File questions accept PDF, JPEG, PNG or WebP, configurable per field with a 1-5 
 
 `UPLOAD_DIRECTORY` defaults to `.local/registration-files`, resolved from the repository root regardless of process working directory. `UPLOAD_QUOTA_MB` defaults to 250 MB per organization and includes pending plus submitted files; reservation is atomic. The API cleans expired unclaimed files every 15 minutes. `npm run uploads:cleanup` runs it explicitly. Cleanup claims the database record before unlinking so it cannot race a successful registration. Use a persistent private volume with backups when hosting. Local storage assumes a single shared API filesystem; multi-instance deployment needs shared private storage and is not load-tested here. MIME checks and conservative active-PDF rejection are not antivirus scanning.
 
-Event media supports a banner, logo, gallery of up to 12 images with alternative text, an accessible lightbox and an HTTPS promotional video link. Videos open on explicit visitor action instead of loading an autoplay embed. Existing two templates and the shared preview/public renderer are retained.
+Event media supports a banner, logo, gallery of up to 12 images with alternative text, an accessible lightbox and an HTTPS promotional video link. Videos open on explicit visitor action instead of loading an autoplay embed. Both templates use the shared preview/public renderer.
 
 ## Integration and database diagnostics
 
@@ -139,6 +169,40 @@ docs/                     # Architecture, API, evidence, screenshots and walkthr
 
 Architecture decisions and relationship diagram: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). API contracts: [docs/API.md](docs/API.md). Requirement tracking: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
 
+### Application architecture
+
+```mermaid
+flowchart LR
+  Web["React / Vite"] -->|"Same-origin /api"| API["Express 5"]
+  Web -.-> Shared["Shared Zod contracts"]
+  API -.-> Shared
+  API --> Database[("MongoDB replica set")]
+  API --> Files["Private attachment storage"]
+  API -.-> Mail["SMTP outbox delivery"]
+  API -.-> Images["Cloudinary images"]
+```
+
+SMTP and Cloudinary are optional external integrations. Registration correctness depends on the database transaction; email delivery occurs after commit.
+
+### Database relationships
+
+```mermaid
+erDiagram
+  Organization ||--o{ Session : authenticates
+  Organization ||--o{ Event : owns
+  Event ||--o{ TicketCategory : offers
+  Event ||--o{ Registration : receives
+  TicketCategory ||--o{ Registration : allocates
+  Registration ||--|| EmailDelivery : queues
+  Organization ||--o{ RegistrationFile : stores
+  Registration ||--o{ RegistrationFile : claims
+  Organization ||--o{ MediaAsset : uploads
+  Admin ||--o{ AdminSession : authenticates
+  Admin ||--o{ AuditLog : records
+```
+
+Events embed bounded landing-page and form definitions. Registrations preserve event, ticket and answer snapshots; participants are separate indexed documents rather than an ever-growing event array. Full schema decisions, ownership boundaries and indexes are documented in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ### Data integrity and security
 
 Organizations own sessions and events. Ticket categories, registrations and delivery records are independent collections. Events embed bounded landing and form definitions. Stable section/field IDs survive reorder and label edits. Each registration stores immutable field labels, types and submitted values, plus event and ticket snapshots.
@@ -148,6 +212,21 @@ Every organizer resource query, mutation, aggregation and export is tenant-scope
 Access tokens are stored in memory. Refresh tokens are hashed at rest and rotated in HttpOnly cookies. Live-session checks revoke existing access tokens on logout. Exact origin checks and matching cookie/header CSRF tokens protect writes, including public registration. Web Locks serialize the session check and refresh rotation across tabs; StrictMode callers share the same restoration promise. Logs omit request bodies, authorization, cookies and QR secrets. React escapes plain text; no custom HTML or executable page configuration is supported. All queries are assembled from whitelisted, validated scalar values; search text is escaped. CSV cells escape quotes and prefix formula-like values.
 
 Final reviewer setup, coverage and remaining submission steps: [docs/SUBMISSION.md](docs/SUBMISSION.md).
+
+## Verified results
+
+The final local audit on **11 December 2026** recorded:
+
+| Check                                 | Result                                                                               |
+| ------------------------------------- | ------------------------------------------------------------------------------------ |
+| API and shared contracts              | **51 tests passed**                                                                  |
+| Full-stack Chromium workflows         | **7 tests passed**                                                                   |
+| Screen review                         | **25 screens**, five viewport widths; zero reported axe violations or page overflows |
+| Lint, formatting and production build | Passed                                                                               |
+| Dependency audit                      | Zero known audited vulnerabilities at check time                                     |
+| Clean reviewer setup                  | Install, database bootstrap, repeat seed and both generated-account logins passed    |
+
+Automated accessibility checks do not establish complete WCAG conformance. External provider and infrastructure boundaries are recorded in [VERIFICATION.md](docs/VERIFICATION.md).
 
 ## Quality checks
 
@@ -175,7 +254,7 @@ For Vercel/Netlify frontend plus Render/Railway backend, configure a frontend `/
 
 API startup waits for declared model indexes before listening. For a large production database, manage index rollout through a deployment migration job. Configure a scheduled `npm run email:retry` job for pending/failed confirmations. Registration correctness depends on a replica set and unique indexes, not on a browser refresh interval. In-memory rate limits are per process; use an appropriate shared store if horizontally scaling. Transaction conflicts intentionally serialize allocations on a single event; very high-throughput ticket drops need separate load testing and design work.
 
-No cloud deployment, public repository, Git push or submission has been performed by this local implementation.
+A hosted deployment is not included. The local walkthrough is complete; repository publication and video hosting are pending submission steps.
 
 ## Scope and assumptions
 
@@ -184,11 +263,11 @@ No cloud deployment, public repository, Git push or submission has been performe
 - Date filters and charts use UTC. Event configuration stores UTC timestamps and an explicit display timezone.
 - Registration ends at the earlier of its configured closing time, event end, capacity exhaustion or manual closure.
 - No payment gateway: every ticket is free.
-- Implemented bonuses: platform administration with RBAC/audit, private file-upload fields, up to 12 event images with a lightbox, promotional video links, pointer/keyboard drag-and-drop, two landing templates, analytics charts, custom validation, QR ticket downloads and automated tests. No application bonus is intentionally deferred.
+- All assignment core and bonus feature groups are implemented; individual coverage and verification boundaries are listed in [REQUIREMENTS.md](docs/REQUIREMENTS.md).
 - External SMTP and Cloudinary credentials are absent in this workspace. SMTP is exercised against a real local sandbox. Cloudinary request options, metadata, MIME rejection and provider failures have contract tests; a live Cloudinary round trip is not claimed.
 - No password recovery, email ownership verification, organization teams, staff QR check-in, consent automation or cancellation notification service.
 - The QR token is a private ticket-view credential; it is not an anti-sharing check-in system.
 - No autosave; explicit saves show dirty/pending/saved states and revision conflicts.
 - No claims of complete WCAG conformance, inbox arrival, external-provider success, cloud deployment readiness or high-load performance without their respective verification.
 
-See [docs/VERIFICATION.md](docs/VERIFICATION.md) for actual executed evidence and current limits. A captioned local walkthrough is recorded at `.local/eventora-demo.webm` (3 minutes 40 seconds, no audio); see [docs/DEMO.md](docs/DEMO.md). Video hosting and submission have not been performed.
+See [docs/VERIFICATION.md](docs/VERIFICATION.md) for actual executed evidence and current limits. A captioned local walkthrough is recorded at `.local/eventora-demo.webm` (3 minutes 40 seconds, no audio); see [docs/DEMO.md](docs/DEMO.md). Video hosting and submission have not been performed. Prepared repository metadata and the remaining publication steps are in [docs/GITHUB.md](docs/GITHUB.md).

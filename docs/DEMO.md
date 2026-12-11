@@ -1,24 +1,32 @@
-# Four-minute submission walkthrough
+# Demo walkthrough
 
-Use a dedicated demonstration database. Show a fresh organization so the core flow is easy to follow. Keep the API and replica set running; use Mailpit for reliable sandbox delivery if Docker is available. Do not expose `.env`, browser cookies, secrets or personal data in the recording.
+The completed recording is **3 minutes 40 seconds** (219.8 seconds), captioned without audio, at 1440x1000 resolution. The local file is `.local/eventora-demo.webm`; it remains ignored by Git. A hosted link is the remaining video deliverable.
 
-| Time      | Screen and action                                                                                                    | Explanation                                                                                                                                                                                     |
-| --------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0:00–0:25 | Sign up organization; enter workspace                                                                                | Organization-owned events and server-side isolation. All registrations are free.                                                                                                                |
-| 0:25–0:55 | Create an event; fill essentials, dates, venue and organizer                                                         | Drafts allow incomplete configuration; publication validates readiness.                                                                                                                         |
-| 0:55–1:45 | Landing editor: update hero, add speaker, reorder section, switch template/accent/font; inspect mobile preview; save | All ten section types, live preview and public page share one renderer. Keyboard and up/down alternatives accompany drag-and-drop.                                                              |
-| 1:45–2:10 | Form builder: add company/dropdown, mark required, set options, preview, save                                        | Shared stored-definition validation in client and server. Historical answer labels remain intact.                                                                                               |
-| 2:10–2:35 | Create General and Student categories; set capacities and optional registration dates                                | Server transaction enforces category and overall limits. No payment provider.                                                                                                                   |
-| 2:35–3:15 | Publish; open public link in a separate browser context; register; show confirmation and QR download                 | Draft privacy, idempotent submission, real email delivery status. If SMTP is absent, explain the retryable delivery failure.                                                                    |
-| 3:15–3:45 | Organizer participants: find visitor, inspect custom answers, filter, export CSV; show counts                        | Pagination and CSV filters are server-side; export is tenant-scoped and formula-safe.                                                                                                           |
-| 3:45–4:10 | Briefly show architecture/testing docs and test results                                                              | Point to transaction race tests and cross-organization tests. Show the admin role boundary and private file fields; distinguish sandbox/contract checks from missing live provider credentials. |
+## Required workflow coverage
 
-Before submitting: replace generated screenshots if demonstrating a different environment, verify every command in a clean checkout, record 3–5 minutes, create/share the GitHub repository only when requested, and submit via the email form yourself. The PDF's deadline is three days from receipt; the actual receipt time and submission form are not available here.
+The recorded flow includes every required stage, in order:
 
-## Local recording
+1. Organization signup and entry into its private workspace.
+2. Event creation with the three-step wizard, schedule, venue and organizer details.
+3. Landing-page customization: template, theme, hero, speaker section and section order.
+4. Dynamic form construction with a required custom rule and a private file field.
+5. General and Student ticket categories with category and event capacity.
+6. Publication and the anonymous public event link.
+7. Visitor registration, confirmation and downloadable QR ticket.
+8. Organizer participant details, submitted custom answers and file metadata.
+9. CSV export and registration analytics.
 
-`node scripts/record-demo.js` records the core assignment flow against the running local demo. It creates a fresh fictional organization and event, uses a synthetic visitor address, keeps external SMTP disabled and writes a captioned 1440x1000 WebM to ignored `.local/eventora-demo.webm`. The account password is generated in memory and stays masked. The captions explain the flow without audio. `docs/demo-recording.json` records completion and duration; a recording with status `interrupted` is not a finished deliverable.
+Sampled frames across the recording were visually reviewed against these stages. Chromium played the complete file to its ended state at 8x speed with no decode error. Playback duration, dimensions and verification are recorded in [demo-recording.json](demo-recording.json). The player check used the existing file; the recording was not regenerated.
 
-The walkthrough includes signup, the wizard, template/hero/speaker editing, a required custom rule, a private file field, two categories, publication, anonymous registration, QR download, participant details, CSV and analytics. Dedicated admin browser tests cover suspension/reactivation and takedown/restoration. Inspect the local video before choosing whether to narrate or upload it. No video host or submission form is contacted by this script.
+The captions accurately state that external SMTP is disabled. The confirmation shows retryable email unavailability while preserving the registration. Dedicated browser tests cover admin moderation, gallery behavior and other bonus features; the core walkthrough does not claim to demonstrate every bonus.
 
-The completed local recording is `.local/eventora-demo.webm`: **219.8 seconds (3:40)**, verified from WebM metadata with Playwright-bundled FFmpeg. Representative frames were visually reviewed. The completion report records zero browser errors. The file remains ignored because it contains a private demonstration ticket; review it before sharing externally. No upload or submission was performed.
+## Publication
+
+1. Open the local recording in a video player and make a final presentation check. It contains fictional demo data and a fictional private QR ticket; share it only as the intended demonstration.
+2. Host it on Loom or unlisted YouTube, as requested by the assignment.
+3. Check the hosted link in a signed-out browser: access, playback, captions and complete duration.
+4. Add the real hosted link to README.md and the submission form. No link has been invented or published.
+
+The recording contains no narrated audio. Its on-screen captions explain the workflow; narration is optional. It does not expose environment files, generated passwords or actual participant information.
+
+`scripts/record-demo.js` documents the capture workflow, but no new recording or development work is required for this handoff. Repository publication and the exact remaining steps are in [GITHUB.md](GITHUB.md).
