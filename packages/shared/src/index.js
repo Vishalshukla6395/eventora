@@ -188,6 +188,7 @@ export const fieldTypes = [
   'radio',
   'checkbox',
   'date',
+  'file',
 ];
 export const fieldLabels = {
   text: 'Short text',
@@ -199,7 +200,9 @@ export const fieldLabels = {
   radio: 'Radio',
   checkbox: 'Checkbox',
   date: 'Date',
+  file: 'File upload',
 };
+export const uploadMimeTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 export const fieldSchema = z
   .object({
     id: idSchema,
@@ -212,6 +215,8 @@ export const fieldSchema = z
     defaultValue: z.string().max(2000).default(''),
     min: z.number().min(-1e9).max(1e9).optional(),
     max: z.number().min(-1e9).max(1e9).optional(),
+    acceptedTypes: z.array(z.enum(uploadMimeTypes)).min(1).max(4).default(uploadMimeTypes),
+    maxFileSizeMB: z.number().int().min(1).max(5).default(5),
   })
   .superRefine((v, ctx) => {
     if (
@@ -225,6 +230,16 @@ export const fieldSchema = z
       });
     if (v.min !== undefined && v.max !== undefined && v.min > v.max)
       ctx.addIssue({ code: 'custom', message: 'Minimum must not exceed maximum', path: ['min'] });
+    if (['text', 'textarea'].includes(v.type)) {
+      const limit = v.type === 'textarea' ? 8000 : 2000;
+      for (const key of ['min', 'max'])
+        if (v[key] !== undefined && (!Number.isInteger(v[key]) || v[key] < 0 || v[key] > limit))
+          ctx.addIssue({
+            code: 'custom',
+            message: `Length must be an integer from 0 to ${limit}`,
+            path: [key],
+          });
+    }
   });
 export const formSchema = z
   .array(fieldSchema)
@@ -269,7 +284,9 @@ export function answersSchema(fields) {
   const shape = {};
   for (const f of fields) {
     let value;
-    if (f.type === 'checkbox') {
+    if (f.type === 'file') {
+      value = z.string().regex(/^[a-f0-9]{64}$/, 'Upload a file before continuing');
+    } else if (f.type === 'checkbox') {
       value = z
         .array(z.enum(f.options))
         .max(f.options.length)
@@ -370,6 +387,16 @@ export const eventInputSchema = z
     contactPhone: z.string().max(30).default(''),
     banner: mediaUrl.default(''),
     logo: mediaUrl.default(''),
+    gallery: z
+      .array(
+        z.object({
+          url: mediaUrl.refine(Boolean, 'Choose an image'),
+          alt: z.string().min(1).max(180),
+        }),
+      )
+      .max(12)
+      .default([]),
+    videoUrl: mediaUrl.default(''),
     capacity: z.number().int().min(1).max(1000000).default(200),
     registrationOpensAt: dateString.default(''),
     registrationClosesAt: dateString.default(''),
@@ -396,6 +423,7 @@ export const ticketInputSchema = z.object({
   capacity: z.number().int().min(1).max(1000000),
 });
 export function availability(event, now = new Date()) {
+  if (event.moderationStatus === 'taken_down') return 'This event is unavailable';
   if (event.status === 'cancelled') return 'This event has been cancelled';
   if (event.status !== 'published') return 'This event is not published';
   if (event.endsAt && new Date(event.endsAt) <= now) return 'This event has ended';

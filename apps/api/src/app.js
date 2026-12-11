@@ -20,6 +20,7 @@ import { publicRoutes } from './modules/public-events/public.routes.js';
 import { mediaRoutes } from './modules/media/media.routes.js';
 import { organizationRoutes } from './modules/organizations/organization.routes.js';
 import { openapi } from './openapi.js';
+import { adminRoutes } from './modules/admin/admin.routes.js';
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
@@ -64,6 +65,7 @@ export function createApp() {
   app.use('/api/v1', csrf);
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1/public', publicRoutes);
+  app.use('/api/v1/admin', adminRoutes);
   app.use('/api/v1', authenticate);
   app.use('/api/v1/organizations', organizationRoutes);
   app.use('/api/v1/events/:eventId/tickets', ticketRoutes);

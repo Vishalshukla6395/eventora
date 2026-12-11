@@ -56,10 +56,21 @@ export async function refreshSession(req, res) {
     res.clearCookie('eventora_refresh', cookieOptions);
     throw new AppError(401, 'SESSION_EXPIRED', 'Please sign in again');
   }
+  const organization = await OrganizationModel.findById(session.organizationId).select('-__v');
+  if (!organization || organization.status === 'suspended') {
+    session.revokedAt = new Date();
+    await session.save();
+    res.clearCookie('eventora_refresh', cookieOptions);
+    throw new AppError(
+      403,
+      'ORGANIZATION_SUSPENDED',
+      'This workspace has been suspended. Contact platform support.',
+    );
+  }
   writeRefresh(res, nextToken);
   return {
     accessToken: accessToken(String(session.organizationId), session.id),
-    organization: await OrganizationModel.findById(session.organizationId).select('-__v'),
+    organization,
   };
 }
 export async function checkPassword(email, password) {
@@ -68,6 +79,12 @@ export async function checkPassword(email, password) {
   const valid = await bcrypt.compare(password, org?.passwordHash || fallback);
   if (!org || !valid)
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect');
+  if (org.status === 'suspended')
+    throw new AppError(
+      403,
+      'ORGANIZATION_SUSPENDED',
+      'This workspace has been suspended. Contact platform support.',
+    );
   return org;
 }
 export async function revokeSession(req, res) {

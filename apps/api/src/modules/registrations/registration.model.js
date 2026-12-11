@@ -14,6 +14,7 @@ const schema = new Schema(
     eventName: String,
     ticketName: String,
     eventStartsAt: String,
+    eventTimezone: String,
     eventVenue: String,
     answers: { type: Schema.Types.Mixed, required: true },
     checkedInAt: Date,
@@ -22,6 +23,8 @@ const schema = new Schema(
 );
 schema.index({ eventId: 1, email: 1 }, { unique: true });
 schema.index({ eventId: 1, idempotencyKey: 1 }, { unique: true });
-schema.index({ organizationId: 1, eventId: 1, createdAt: -1 });
-schema.index({ organizationId: 1, eventId: 1, ticketId: 1, createdAt: -1 });
+schema.index({ organizationId: 1, eventId: 1, createdAt: -1, _id: 1 });
+schema.index({ organizationId: 1, eventId: 1, ticketId: 1, createdAt: -1, _id: 1 });
+schema.index({ organizationId: 1, createdAt: -1, _id: -1 });
+schema.index({ organizationId: 1, eventId: 1, name: 1, _id: 1 });
 export const RegistrationModel = model('Registration', schema);

@@ -15,6 +15,8 @@ const schema = z
       .transform((v) => v === 'true'),
     COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    UPLOAD_DIRECTORY: z.string().min(1).default('.local/registration-files'),
+    UPLOAD_QUOTA_MB: z.coerce.number().int().min(1).max(100000).default(250),
     SMTP_HOST: z.string().default(''),
     SMTP_PORT: z.coerce.number().default(587),
     SMTP_USER: z.string().default(''),

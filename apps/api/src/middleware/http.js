@@ -45,8 +45,8 @@ export function errorHandler(error, _req, res, _next) {
         code: error.code,
         message:
           error.code === 'LIMIT_FILE_SIZE'
-            ? 'Choose an image under 5 MB'
-            : 'Choose one supported image file',
+            ? 'Choose a file under 5 MB'
+            : 'Choose one supported file',
         requestId: res.locals.requestId,
       },
     });
@@ -98,11 +98,13 @@ export function errorHandler(error, _req, res, _next) {
     },
   });
 }
-export const paginationSchema = z.object({
-  page: z.coerce.number().int().min(1).max(100000).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(12),
-  search: z.string().max(150).default(''),
-});
+export const paginationSchema = z
+  .object({
+    page: z.coerce.number().int().min(1).max(100000).default(1),
+    pageSize: z.coerce.number().int().min(1).max(100).default(12),
+    search: z.string().max(150).default(''),
+  })
+  .strict();
 export function pageResult(items, total, page, pageSize) {
   return {
     items,

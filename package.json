@@ -20,7 +20,12 @@
     "test:e2e": "playwright test",
     "seed": "npm run seed -w @eventora/api",
     "db:local": "node scripts/local-db.js",
-    "email:retry": "npm run email:retry -w @eventora/api"
+    "email:retry": "npm run email:retry -w @eventora/api",
+    "admin:create": "node scripts/create-admin.js",
+    "uploads:cleanup": "node scripts/cleanup-uploads.js",
+    "integrations:verify": "node scripts/verify-integrations.js",
+    "db:audit": "node scripts/audit-database.js",
+    "ui:review": "node scripts/review-ui.js"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

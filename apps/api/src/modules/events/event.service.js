@@ -61,6 +61,12 @@ export async function changeState(organizationId, eventId, action) {
     if (event.status === 'cancelled')
       throw new AppError(409, 'EVENT_CANCELLED', 'Cancelled events cannot be reopened');
     if (action === 'publish') {
+      if (event.moderationStatus === 'taken_down')
+        throw new AppError(
+          403,
+          'EVENT_TAKEN_DOWN',
+          'Platform moderation has taken down this event. Contact support.',
+        );
       validatePublication(event);
       if (event.endsAt <= new Date().toISOString())
         throw new AppError(422, 'EVENT_ENDED', 'Set future event dates before publishing');

@@ -189,3 +189,95 @@ const filters = [
 ];
 openapi.paths['/events/{eventId}/participants'].get.parameters = [...paging, ...filters];
 openapi.paths['/events/{eventId}/participants/export'].get.parameters = [paging[2], ...filters];
+
+openapi.components.securitySchemes.adminBearer = {
+  type: 'http',
+  scheme: 'bearer',
+  bearerFormat: 'JWT',
+  description: 'Administrator audience; organizer tokens are rejected.',
+};
+const adminOperation = (summary) => ({ ...operation(summary), security: [{ adminBearer: [] }] });
+const pathId = (name) => ({
+  name,
+  in: 'path',
+  required: true,
+  schema: { type: 'string', pattern: '^[a-f0-9]{24}$' },
+});
+for (const [path, summary] of [
+  ['/admin/me', 'Current active administrator'],
+  ['/admin/overview', 'Platform counts'],
+  ['/admin/organizations', 'Paginated organizations'],
+  ['/admin/events', 'Paginated events across organizations'],
+  ['/admin/audit', 'Paginated moderation decisions'],
+])
+  openapi.paths[path] = { get: adminOperation(summary) };
+for (const action of ['login', 'refresh', 'logout'])
+  openapi.paths[`/admin/auth/${action}`] = {
+    post: operation(`Administrator ${action}; CSRF required`, false),
+  };
+openapi.paths['/admin/auth/login'].post.requestBody = jsonRequest(ref('Login'));
+openapi.paths['/admin/auth/session'] = {
+  get: operation('Check administrator refresh session', false),
+};
+for (const path of ['/admin/organizations', '/admin/events', '/admin/audit'])
+  openapi.paths[path].get.parameters = paging;
+openapi.paths['/admin/organizations'].get.parameters = [
+  ...paging,
+  query('status', { type: 'string', enum: ['all', 'active', 'suspended'] }),
+];
+openapi.paths['/admin/events'].get.parameters = [
+  ...paging,
+  query('moderationStatus', { type: 'string', enum: ['all', 'clear', 'taken_down'] }),
+];
+for (const [path, id, values, summary] of [
+  [
+    '/admin/organizations/{organizationId}/status',
+    'organizationId',
+    ['active', 'suspended'],
+    'Owner-only organization access change',
+  ],
+  [
+    '/admin/events/{eventId}/moderation',
+    'eventId',
+    ['clear', 'taken_down'],
+    'Owner/moderator event takedown or restoration',
+  ],
+])
+  openapi.paths[path] = {
+    parameters: [pathId(id)],
+    patch: {
+      ...adminOperation(summary),
+      requestBody: jsonRequest({
+        type: 'object',
+        additionalProperties: false,
+        required: ['status', 'reason'],
+        properties: {
+          status: { type: 'string', enum: values },
+          reason: { type: 'string', minLength: 10, maxLength: 1000 },
+        },
+      }),
+    },
+  };
+openapi.paths['/public/events/{slug}/files/{fieldId}'] = {
+  parameters: [
+    { name: 'slug', in: 'path', required: true, schema: { type: 'string' } },
+    { name: 'fieldId', in: 'path', required: true, schema: { type: 'string' } },
+  ],
+  post: {
+    ...operation('Upload an ownership-bound registration file; CSRF required', false),
+    requestBody: openapi.paths['/media'].post.requestBody,
+  },
+};
+openapi.paths['/events/{eventId}/participants/{participantId}/files/{fileId}'] = {
+  parameters: ['eventId', 'participantId', 'fileId'].map(pathId),
+  get: {
+    ...operation('Download an attachment owned by this organization'),
+    responses: {
+      ...response,
+      200: {
+        description: 'Private attachment',
+        content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } },
+      },
+    },
+  },
+};

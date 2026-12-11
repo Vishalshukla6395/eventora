@@ -5,6 +5,7 @@ import { Schema, model } from 'mongoose';
 import { env } from '../../config/env.js';
 import { tenant } from '../../middleware/auth.js';
 import { AppError } from '../../errors/app-error.js';
+import { detectMime } from '../uploads/upload.service.js';
 const MediaAsset = model(
   'MediaAsset',
   new Schema(
@@ -41,10 +42,10 @@ mediaRoutes.post('/', upload.single('file'), async (req, res) => {
   if (!file)
     throw new AppError(422, 'IMAGE_REQUIRED', 'Choose a JPEG, PNG or WebP image under 5 MB');
   const b = file.buffer;
-  const png = b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-  const jpeg = b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
-  const webp = b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP';
-  if (!png && !jpeg && !webp)
+  if (
+    !['image/png', 'image/jpeg', 'image/webp'].includes(detectMime(b)) ||
+    detectMime(b) !== file.mimetype
+  )
     throw new AppError(422, 'INVALID_IMAGE', 'File contents do not match an allowed image format');
   const count = await MediaAsset.countDocuments({ organizationId: org });
   if (count >= 500) throw new AppError(422, 'MEDIA_LIMIT', 'Workspace media limit reached');

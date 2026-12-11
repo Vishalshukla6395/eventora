@@ -9,18 +9,28 @@ import { EmailDeliveryModel } from '../../integrations/email.model.js';
 import { registrationInput, registerParticipant } from '../registrations/registration.service.js';
 import { AppError } from '../../errors/app-error.js';
 import { env } from '../../config/env.js';
+import multer from 'multer';
+import { availability } from '@eventora/shared';
+import { OrganizationModel } from '../organizations/organization.model.js';
+import { uploadSession, storeRegistrationFile } from '../uploads/upload.service.js';
 export const publicRoutes = Router();
 const slugSchema = z.string().regex(/^[a-z0-9-]{1,100}$/);
 publicRoutes.get('/events/:slug', async (req, res) => {
   const slug = slugSchema.parse(req.params.slug);
   const event = await EventModel.findOne({
     slug,
+    moderationStatus: { $ne: 'taken_down' },
     $or: [{ status: 'published' }, { status: 'cancelled', publishedAt: { $exists: true } }],
   })
-    .select('-organizationId -__v -createdAt -updatedAt -publishedAt')
+    .select('-__v -createdAt -updatedAt -publishedAt -moderationReason')
     .lean();
   if (!event)
     throw new AppError(404, 'EVENT_NOT_FOUND', 'This event is unavailable or not published');
+  if (
+    !(await OrganizationModel.exists({ _id: event.organizationId, status: { $ne: 'suspended' } }))
+  )
+    throw new AppError(404, 'EVENT_NOT_FOUND', 'This event is unavailable or not published');
+  delete event.organizationId;
   const tickets = await TicketModel.find({ eventId: event._id })
     .select('name description capacity registered eventId')
     .sort({ createdAt: 1 })
@@ -44,9 +54,43 @@ publicRoutes.post('/events/:slug/registrations', limiter, async (req, res) => {
   const result = await registerParticipant(
     slugSchema.parse(req.params.slug),
     registrationInput.parse(req.body),
+    req.cookies?.eventora_upload_session,
   );
   res.status(result.replay ? 200 : 201).json({ data: result });
 });
+const fileUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 0 },
+});
+publicRoutes.post(
+  '/events/:slug/files/:fieldId',
+  limiter,
+  async (req, res, next) => {
+    const event = await EventModel.findOne({
+      slug: slugSchema.parse(req.params.slug),
+      status: 'published',
+      moderationStatus: { $ne: 'taken_down' },
+    });
+    if (
+      !event ||
+      !(await OrganizationModel.exists({ _id: event.organizationId, status: { $ne: 'suspended' } }))
+    )
+      throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
+    const closed = availability(event);
+    if (closed) throw new AppError(409, 'REGISTRATION_UNAVAILABLE', closed);
+    const field = event.form.find((f) => f.id === req.params.fieldId && f.type === 'file');
+    if (!field) throw new AppError(404, 'FIELD_NOT_FOUND', 'Upload question not found');
+    req.uploadContext = { event, field };
+    next();
+  },
+  fileUpload.single('file'),
+  async (req, res) => {
+    const { event, field } = req.uploadContext;
+    const data = await storeRegistrationFile(event, field, req.file, uploadSession(req, res));
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(201).json({ data });
+  },
+);
 const qrTokenSchema = z.string().regex(/^[a-f0-9]{64}$/);
 publicRoutes.get('/tickets/:token/qr', async (req, res) => {
   const token = qrTokenSchema.parse(req.params.token);
@@ -62,19 +106,33 @@ publicRoutes.get('/tickets/:token/qr', async (req, res) => {
 publicRoutes.get('/tickets/:token', async (req, res) => {
   const token = qrTokenSchema.parse(req.params.token);
   const reg = await RegistrationModel.findOne({ qrToken: token })
-    .select('registrationId name eventName ticketName eventStartsAt eventVenue eventId')
+    .select(
+      'registrationId name eventName ticketName eventStartsAt eventTimezone eventVenue eventId',
+    )
     .lean();
   if (!reg) throw new AppError(404, 'TICKET_NOT_FOUND', 'Ticket not found');
   const [event, delivery] = await Promise.all([
-    EventModel.findById(reg.eventId).select('status'),
+    EventModel.findById(reg.eventId).select('status moderationStatus organizationId timezone'),
     EmailDeliveryModel.findOne({ registrationId: reg._id }).select('status'),
   ]);
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
+  const organizationActive =
+    event &&
+    (await OrganizationModel.exists({ _id: event.organizationId, status: { $ne: 'suspended' } }));
+  const ticketData = { ...reg };
+  delete ticketData._id;
+  delete ticketData.eventId;
   res.json({
     data: {
-      ...reg,
-      status: event?.status === 'cancelled' ? 'cancelled' : 'confirmed',
+      ...ticketData,
+      eventTimezone: reg.eventTimezone || event?.timezone || 'UTC',
+      status:
+        event?.status === 'cancelled'
+          ? 'cancelled'
+          : !organizationActive || event?.moderationStatus === 'taken_down'
+            ? 'unavailable'
+            : 'confirmed',
       emailStatus: delivery?.status || 'pending',
     },
   });

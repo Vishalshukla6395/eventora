@@ -10,6 +10,8 @@ import { deliverConfirmation } from '../../integrations/email.service.js';
 import { AppError } from '../../errors/app-error.js';
 import { logger } from '../../utils/logger.js';
 import { objectId } from '../../middleware/http.js';
+import { OrganizationModel } from '../organizations/organization.model.js';
+import { resolveFiles, fileSnapshot } from '../uploads/upload.service.js';
 export const registrationInput = z
   .object({
     ticketId: objectId,
@@ -33,7 +35,7 @@ function digest(input) {
     .update(JSON.stringify({ ticketId: input.ticketId, answers: ordered }))
     .digest('hex');
 }
-export async function registerParticipant(slug, input) {
+export async function registerParticipant(slug, input, uploadSessionSecret) {
   const payloadHash = digest(input);
   let replay = false;
   let registeredId = '';
@@ -42,6 +44,15 @@ export async function registerParticipant(slug, input) {
       const event = await EventModel.findOne({ slug }).session(session);
       if (!event || !['published', 'cancelled'].includes(event.status))
         throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
+      if (event.moderationStatus === 'taken_down')
+        throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
+      // A write fence serializes suspension with registrations, including transaction retries.
+      const organization = await OrganizationModel.updateOne(
+        { _id: event.organizationId, status: { $ne: 'suspended' } },
+        { $inc: { registrationFence: 1 } },
+        { session },
+      );
+      if (!organization.matchedCount) throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
       const existing = await RegistrationModel.findOne({
         eventId: event._id,
         idempotencyKey: input.idempotencyKey,
@@ -62,6 +73,7 @@ export async function registerParticipant(slug, input) {
       const closed = availability(event);
       if (closed) throw new AppError(409, 'REGISTRATION_UNAVAILABLE', closed);
       const answers = answersSchema(event.form).parse(input.answers);
+      const files = await resolveFiles(event, answers, uploadSessionSecret, session);
       const email = String(answers.email);
       if (await RegistrationModel.exists({ eventId: event._id, email }).session(session))
         throw new AppError(
@@ -114,14 +126,24 @@ export async function registerParticipant(slug, input) {
             eventName: event.name,
             ticketName: ticket.name,
             eventStartsAt: event.startsAt,
+            eventTimezone: event.timezone,
             eventVenue: event.venue,
             answers: event.form
               .filter((f) => answers[f.id] !== undefined)
-              .map((f) => ({ id: f.id, label: f.label, type: f.type, value: answers[f.id] })),
+              .map((f) => ({
+                id: f.id,
+                label: f.label,
+                type: f.type,
+                value: files.has(f.id) ? fileSnapshot(files.get(f.id)) : answers[f.id],
+              })),
           },
         ],
         { session },
       );
+      for (const file of files.values()) {
+        file.registrationId = registration._id;
+        await file.save({ session });
+      }
       await EmailDeliveryModel.create(
         [{ organizationId: event.organizationId, registrationId: registration._id }],
         { session },

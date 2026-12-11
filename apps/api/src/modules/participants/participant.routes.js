@@ -6,6 +6,9 @@ import { RegistrationModel } from '../registrations/registration.model.js';
 import { EmailDeliveryModel } from '../../integrations/email.model.js';
 import { deliverConfirmation } from '../../integrations/email.service.js';
 import { AppError } from '../../errors/app-error.js';
+import { join } from 'node:path';
+import { RegistrationFileModel } from '../uploads/upload.model.js';
+import { uploadDirectory } from '../uploads/upload.service.js';
 import {
   listParticipants,
   participantQuery,
@@ -14,6 +17,34 @@ import {
   csvCell,
 } from './participant.service.js';
 export const participantRoutes = Router({ mergeParams: true });
+participantRoutes.get('/:participantId/files/:fileId', async (req, res, next) => {
+  const org = tenant(req),
+    eventId = param(req, 'eventId'),
+    participantId = param(req, 'participantId');
+  await ownedEvent(org, eventId);
+  const file = await RegistrationFileModel.findOne({
+    _id: param(req, 'fileId'),
+    organizationId: org,
+    eventId,
+    registrationId: participantId,
+  }).select('+storageKey');
+  if (!file) throw new AppError(404, 'FILE_NOT_FOUND', 'Attachment not found');
+  res.set({
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'; sandbox",
+  });
+  res.type('application/octet-stream');
+  res.download(
+    join(uploadDirectory, file.storageKey),
+    file.originalName,
+    { dotfiles: 'allow' },
+    (error) => {
+      if (error && !res.headersSent)
+        next(new AppError(404, 'FILE_NOT_FOUND', 'Attachment is no longer available'));
+    },
+  );
+});
 participantRoutes.get('/', async (req, res) => {
   const org = tenant(req),
     eventId = param(req, 'eventId');
