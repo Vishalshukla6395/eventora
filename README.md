@@ -26,7 +26,7 @@ npm run seed
 npm run dev
 ```
 
-Open **http://127.0.0.1:5173** (or **http://localhost:5173**). Development accepts both loopback hostnames on the configured `WEB_URL` port and protocol. Production accepts only the configured origin. API: http://127.0.0.1:4100/api/v1/health. Interactive API documentation through the same-origin proxy: http://127.0.0.1:5173/api/docs.
+Open the URL printed by Vite (default **http://127.0.0.1:5173**, also accessible as **http://localhost:5173**). Vite reads the API `WEB_URL` port and fails clearly if it is occupied; it does not silently switch to a different origin. Development accepts both loopback hostnames on the configured `WEB_URL` port and protocol. Production accepts only the configured origin. API: http://127.0.0.1:4100/api/v1/health. Interactive API documentation through the same-origin proxy: http://127.0.0.1:5173/api/docs.
 
 The seed writes credentials to **`.local/demo-access.txt`**, which is ignored by Git. The demo organization email is `hello@eventora.demo`; the password is generated locally or comes from `DEMO_PASSWORD`. Read the file locally; do not publish its contents. The public sample is `/event/design-matters-summit-demo`.
 
@@ -56,7 +56,7 @@ Mailpit's sandbox inbox is http://127.0.0.1:8025. Set `SMTP_HOST=127.0.0.1`, `SM
 1. Sign up with organization name, email, phone and password; add a logo/description during signup or profile setup.
 2. Create an event with the three-step wizard. Save incomplete details as a draft.
 3. Design the landing page: add any of ten section types, edit headings and content, upload images, change template, accent and typography, duplicate/remove/reorder sections. Use drag handles, keyboard dragging, or up/down buttons.
-4. Build the form with short/long text, email, phone, number, dropdown, radio, checkbox and date fields. Presets and min/max rules are available. Full name and email remain required identity fields.
+4. Build the form with short/long text, email, phone, number, dropdown, radio, checkbox, date and private file-upload fields. Presets and min/max rules are available. Full name and email remain required identity fields.
 5. Add free ticket categories, overall capacity and optional opening/closing dates.
 6. Preview the saved page privately, publish and share its human-readable URL.
 7. Visitors choose a category and register. A confirmation screen displays the actual email status and a downloadable QR ticket.
@@ -67,6 +67,43 @@ Saving is explicit. Unsaved edits prompt before in-app navigation and browser de
 ![Visual landing editor](docs/screenshots/landing-builder.png)
 
 ![Registration form builder](docs/screenshots/form-builder.png)
+
+## Platform administration
+
+```powershell
+npm run admin:create -- --demo
+```
+
+Run this only after local demo setup. Open `/admin/login`. The demo email is `admin@eventora.demo`; the generated password is in ignored **`.local/admin-access.txt`**. Existing administrators are not reset on rerun. Organization credentials cannot sign in to administration. For a real environment, supply `ADMIN_EMAIL`, `ADMIN_PASSWORD` (at least 14 characters and at most 72 UTF-8 bytes), `ADMIN_NAME` and `ADMIN_ROLE` through the environment, then run `npm run admin:create` without `--demo`. There is no public admin signup or role assignment endpoint. Test credentials are generated locally so the repository never contains a working password.
+
+| Role      | Read organizations/events/counts/audit | Activate/suspend organizations | Take down/restore events |
+| --------- | -------------------------------------- | ------------------------------ | ------------------------ |
+| Owner     | Yes                                    | Yes                            | Yes                      |
+| Moderator | Yes                                    | No                             | Yes                      |
+| Auditor   | Yes                                    | No                             | No                       |
+
+Admin sessions have a distinct JWT audience, cookie path, hash collection and eight-hour absolute lifetime. Access lasts ten minutes. Live role/active checks prevent stale privilege grants. Suspension revokes organization sessions and hides public events; moderation blocks the public event and booking path while preserving history. Changes require a reason and commit an audit row atomically. The organization must sign in again after reactivation.
+
+## Registration files and event media
+
+File questions accept PDF, JPEG, PNG or WebP, configurable per field with a 1-5 MB maximum. Browser checks improve feedback; the server independently checks limits, declared MIME and signatures. Files receive random storage keys, session-bound opaque upload references and a two-hour claim window. Registration claims the reference and stores its file metadata in the seat-allocation transaction. Only the owning authenticated organization can download a submitted attachment. Files are sent as attachments with `no-store`, `nosniff` and a restrictive CSP; there is no public storage mount. File references, filenames and media URLs never determine a filesystem path.
+
+`UPLOAD_DIRECTORY` defaults to `.local/registration-files`, resolved from the repository root regardless of process working directory. `UPLOAD_QUOTA_MB` defaults to 250 MB per organization and includes pending plus submitted files; reservation is atomic. The API cleans expired unclaimed files every 15 minutes. `npm run uploads:cleanup` runs it explicitly. Cleanup claims the database record before unlinking so it cannot race a successful registration. Use a persistent private volume with backups when hosting. Local storage assumes a single shared API filesystem; multi-instance deployment needs shared private storage and is not load-tested here. MIME checks and conservative active-PDF rejection are not antivirus scanning.
+
+Event media supports a banner, logo, gallery of up to 12 images with alternative text, an accessible lightbox and an HTTPS promotional video link. Videos open on explicit visitor action instead of loading an autoplay embed. Existing two templates and the shared preview/public renderer are retained.
+
+## Integration and database diagnostics
+
+```powershell
+npm run integrations:verify
+npm run integrations:verify -- --live
+npm run db:audit
+npm run ui:review
+```
+
+The integration command records only configuration booleans and results in `docs/integration-diagnostics.json`. Without `--live` it makes no provider calls. With credentials and `--live`, SMTP connection/authentication is checked without sending a message, and a temporary Cloudinary image is uploaded then deleted. SMTP acceptance is not proof of inbox arrival. This workspace currently has neither provider configured; see the verification report for the real local SMTP test and Cloudinary contract evidence.
+
+The database audit reads a consistent snapshot and checks tenant references, orphan references, allocation counters and indexes. It records an actual participant query plan without participant data or raw identifiers in `docs/database-audit.json`. UI review requires the seeded local demo plus generated admin credentials; screenshots including bearer tickets remain under ignored `.local/ui-review`, while `docs/ui-review.json` records axe and viewport results.
 
 ## Stack and structure
 
@@ -87,12 +124,12 @@ Saving is explicit. Unsaved edits prompt before in-app navigation and browser de
 apps/api/src/
   config/ database/ errors/ middleware/ integrations/ utils/
   modules/auth/ organizations/ events/ tickets/
-  modules/registrations/ participants/ analytics/ public-events/ media/
+  modules/registrations/ participants/ analytics/ public-events/ media/ admin/ uploads/
 apps/web/src/
   app/ layouts/ providers/ hooks/ lib/ styles/
   components/ui/ common/
   features/auth/ dashboard/ events/ landing-builder/ form-builder/
-  features/tickets/ participants/ organizations/ public-events/ analytics/
+  features/tickets/ participants/ organizations/ public-events/ analytics/ admin/
 packages/shared/src/       # Runtime contracts and definition-driven validation
 tests/e2e/                # Isolated full-stack browser tests
 docs/                     # Architecture, API, evidence, screenshots and walkthrough
@@ -104,9 +141,9 @@ Architecture decisions and relationship diagram: [docs/ARCHITECTURE.md](docs/ARC
 
 Organizations own sessions and events. Ticket categories, registrations and delivery records are independent collections. Events embed bounded landing and form definitions. Stable section/field IDs survive reorder and label edits. Each registration stores immutable field labels, types and submitted values, plus event and ticket snapshots.
 
-Every private resource query, mutation, aggregation and export is tenant-scoped. Unknown client organization IDs do not affect ownership. Registration uses sequential transaction operations to conditionally allocate the event and ticket category, create a participant and queue delivery. Unique normalized event/email and event/idempotency-key indexes protect retries and duplicates.
+Every organizer resource query, mutation, aggregation and export is tenant-scoped. Platform administrator cross-tenant operations require a separate verified administrator session and role. Unknown client organization IDs do not affect ownership. Registration uses sequential transaction operations to conditionally allocate the event and ticket category, create a participant and queue delivery. Unique normalized event/email and event/idempotency-key indexes protect retries and duplicates.
 
-Access tokens are stored in memory. Refresh tokens are hashed at rest and rotated in HttpOnly cookies. Live-session checks revoke existing access tokens on logout. Exact origin checks and matching cookie/header CSRF tokens protect writes, including public registration. Web Locks serialize browser refresh requests across tabs. Logs omit request bodies, authorization, cookies and QR secrets. React escapes plain text; no custom HTML or executable page configuration is supported. All queries are assembled from whitelisted, validated scalar values; search text is escaped. CSV cells escape quotes and prefix formula-like values.
+Access tokens are stored in memory. Refresh tokens are hashed at rest and rotated in HttpOnly cookies. Live-session checks revoke existing access tokens on logout. Exact origin checks and matching cookie/header CSRF tokens protect writes, including public registration. Web Locks serialize the session check and refresh rotation across tabs; StrictMode callers share the same restoration promise. Logs omit request bodies, authorization, cookies and QR secrets. React escapes plain text; no custom HTML or executable page configuration is supported. All queries are assembled from whitelisted, validated scalar values; search text is escaped. CSV cells escape quotes and prefix formula-like values.
 
 ## Quality checks
 
@@ -143,11 +180,11 @@ No cloud deployment, public repository, Git push or submission has been performe
 - Date filters and charts use UTC. Event configuration stores UTC timestamps and an explicit display timezone.
 - Registration ends at the earlier of its configured closing time, event end, capacity exhaustion or manual closure.
 - No payment gateway: every ticket is free.
-- Included bonuses: drag-and-drop, two distinct templates, analytics charts, custom field validation, QR ticket downloads and automated tests.
-- Deferred bonuses: platform-admin login/deactivation/takedown, participant file-upload fields, promotional video/gallery. Core organization image uploads are implemented, with external-provider verification recorded separately.
+- Implemented bonuses: platform administration with RBAC/audit, private file-upload fields, up to 12 event images with a lightbox, promotional video links, pointer/keyboard drag-and-drop, two landing templates, analytics charts, custom validation, QR ticket downloads and automated tests. No application bonus is intentionally deferred.
+- External SMTP and Cloudinary credentials are absent in this workspace. SMTP is exercised against a real local sandbox. Cloudinary request options, metadata, MIME rejection and provider failures have contract tests; a live Cloudinary round trip is not claimed.
 - No password recovery, email ownership verification, organization teams, staff QR check-in, consent automation or cancellation notification service.
 - The QR token is a private ticket-view credential; it is not an anti-sharing check-in system.
 - No autosave; explicit saves show dirty/pending/saved states and revision conflicts.
 - No claims of complete WCAG conformance, inbox arrival, external-provider success, cloud deployment readiness or high-load performance without their respective verification.
 
-See [docs/VERIFICATION.md](docs/VERIFICATION.md) for actual executed evidence and current limits. The submission demo script is [docs/DEMO.md](docs/DEMO.md); recording and uploading a Loom/YouTube video remain a submission task.
+See [docs/VERIFICATION.md](docs/VERIFICATION.md) for actual executed evidence and current limits. A captioned local walkthrough is recorded at `.local/eventora-demo.webm` (3 minutes 40 seconds, no audio); see [docs/DEMO.md](docs/DEMO.md). Video hosting and submission have not been performed.

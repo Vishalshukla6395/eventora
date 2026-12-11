@@ -1,0 +1,131 @@
+{
+  "scope": "Automated WCAG-tagged desktop axe checks, five viewport widths and local screenshots of each listed screen. Not a manual screen-reader conformance audit.",
+  "results": [
+    {
+      "screen": "login",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "signup",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "admin-login",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "dashboard",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "events",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "organization",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "wizard-details",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "wizard-schedule",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "wizard-media",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "event-overview",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "event-details",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "landing-builder",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "form-builder",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "tickets",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "participants",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "event-settings",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "preview",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "public-event",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "confirmation",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "public-unavailable",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "not-found",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "admin-overview",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "admin-organizations",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "admin-events",
+      "violations": [],
+      "overflows": []
+    },
+    {
+      "screen": "admin-audit",
+      "violations": [],
+      "overflows": []
+    }
+  ],
+  "errors": []
+}

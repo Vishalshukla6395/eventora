@@ -1,0 +1,297 @@
+{
+  "checkedAt": "2026-12-11T15:39:37.863Z",
+  "scope": "Read-only snapshot of the configured database; counts and index/plan evidence only. No production load claim.",
+  "organizations": 3,
+  "events": 7,
+  "tickets": 9,
+  "registrations": 143,
+  "tenantReferenceErrors": 0,
+  "orphanReferences": 0,
+  "eventCounterErrors": 0,
+  "ticketCounterErrors": 0,
+  "indexEvidence": {
+    "Event": [
+      {
+        "key": {
+          "_id": 1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "slug": 1
+        },
+        "unique": true
+      },
+      {
+        "key": {
+          "organizationId": 1,
+          "createdAt": -1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "organizationId": 1,
+          "status": 1,
+          "startsAt": 1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "moderationStatus": 1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "createdAt": -1,
+          "_id": -1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "organizationId": 1,
+          "createdAt": -1,
+          "_id": -1
+        },
+        "unique": false
+      }
+    ],
+    "Ticket": [
+      {
+        "key": {
+          "_id": 1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "organizationId": 1,
+          "eventId": 1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "eventId": 1,
+          "name": 1
+        },
+        "unique": true
+      }
+    ],
+    "Registration": [
+      {
+        "key": {
+          "_id": 1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "registrationId": 1
+        },
+        "unique": true
+      },
+      {
+        "key": {
+          "qrToken": 1
+        },
+        "unique": true
+      },
+      {
+        "key": {
+          "eventId": 1,
+          "email": 1
+        },
+        "unique": true
+      },
+      {
+        "key": {
+          "eventId": 1,
+          "idempotencyKey": 1
+        },
+        "unique": true
+      },
+      {
+        "key": {
+          "organizationId": 1,
+          "eventId": 1,
+          "createdAt": -1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "organizationId": 1,
+          "eventId": 1,
+          "ticketId": 1,
+          "createdAt": -1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "organizationId": 1,
+          "createdAt": -1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "organizationId": 1,
+          "eventId": 1,
+          "name": 1,
+          "_id": 1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "organizationId": 1,
+          "eventId": 1,
+          "createdAt": -1,
+          "_id": 1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "organizationId": 1,
+          "eventId": 1,
+          "ticketId": 1,
+          "createdAt": -1,
+          "_id": 1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "organizationId": 1,
+          "createdAt": -1,
+          "_id": -1
+        },
+        "unique": false
+      }
+    ],
+    "RegistrationFile": [
+      {
+        "key": {
+          "_id": 1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "tokenHash": 1
+        },
+        "unique": true
+      },
+      {
+        "key": {
+          "organizationId": 1,
+          "eventId": 1,
+          "registrationId": 1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "sessionHash": 1,
+          "eventId": 1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "expiresAt": 1,
+          "registrationId": 1
+        },
+        "unique": false
+      }
+    ],
+    "Session": [
+      {
+        "key": {
+          "_id": 1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "organizationId": 1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "tokenHash": 1
+        },
+        "unique": true
+      },
+      {
+        "key": {
+          "expiresAt": 1
+        },
+        "unique": false,
+        "expireAfterSeconds": 0
+      },
+      {
+        "key": {
+          "previousHashes": 1
+        },
+        "unique": false
+      }
+    ],
+    "AdminSession": [
+      {
+        "key": {
+          "_id": 1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "adminId": 1
+        },
+        "unique": false
+      },
+      {
+        "key": {
+          "tokenHash": 1
+        },
+        "unique": true
+      },
+      {
+        "key": {
+          "expiresAt": 1
+        },
+        "unique": false,
+        "expireAfterSeconds": 0
+      },
+      {
+        "key": {
+          "previousHashes": 1
+        },
+        "unique": false
+      }
+    ]
+  },
+  "participantPlan": [
+    {
+      "stage": "LIMIT"
+    },
+    {
+      "stage": "PROJECTION_SIMPLE"
+    },
+    {
+      "stage": "FETCH"
+    },
+    {
+      "stage": "IXSCAN",
+      "indexName": "organizationId_1_eventId_1_createdAt_-1__id_1"
+    }
+  ]
+}

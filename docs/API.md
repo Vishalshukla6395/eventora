@@ -21,12 +21,12 @@ Password minimum 10 characters, maximum 72 UTF-8 bytes due to bcrypt. Refresh li
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `GET /auth/me`                                 | Current organization, excluding password hash                                              |
 | `PUT /organizations/me`                        | `{ name, phone, logo, description }`; login email is immutable                             |
-| `GET /dashboard`                               | Database counts, 30-day UTC trend, recent participants and upcoming events                 |
+| `GET /dashboard`                               | Database counts, 30-day UTC trend, recent participants and upcoming/past events            |
 | `GET /events`                                  | `page`, `pageSize` (1–100), `search`, `status` → paginated events, excludes editor payload |
 | `POST /events`                                 | EventInput → draft event                                                                   |
 | `GET /events/:eventId`                         | `{ event, tickets }`; also serves authenticated preview                                    |
 | `PUT /events/:eventId`                         | `{ revision, input: EventInput }`; stale revision returns 409                              |
-| `POST /events/:eventId/actions`                | `{ action: publish                                                                         | unpublish | open | close | cancel }` |
+| `POST /events/:eventId/actions`                | `{ action: publish / unpublish / open / close / cancel }`                                  |
 | `DELETE /events/:eventId`                      | Only events without registrations                                                          |
 | `GET /events/:eventId/analytics`               | Counts, ticket breakdown and 30-day UTC trend                                              |
 | `POST /events/:eventId/tickets`                | `{ name, description?, capacity }`; at most 30 categories                                  |
@@ -60,3 +60,34 @@ Success returns 201 with registration ID, event/ticket names, a secret QR token 
 `GET /public/tickets/:token` displays a ticket using a 256-bit bearer secret. Response contains guest name and immutable event/ticket details, no email or phone. `/qr` renders its QR SVG; `/download` downloads a complete SVG ticket. These endpoints are no-store. Treat the token as private. The QR displays the ticket; it does not implement staff check-in or prevent ticket sharing.
 
 SMTP `sent` means the server accepted the message; it cannot establish inbox arrival. A failed delivery leaves the seat reserved and is retryable. `npm run email:retry` processes at most 100 pending/failed messages with fewer than ten attempts per invocation. Use a scheduled job for unattended retry in hosting. Cancellation does not automatically send participant notifications.
+
+## Administrator boundary
+
+All `/admin/*` routes use a **different JWT audience and session collection** from organizer endpoints. Initialize CSRF through `/auth/csrf` and send the same Origin/cookie/header protection on every write. Admin refresh cookies are HttpOnly, SameSite=Strict and scoped to `/api/v1/admin`. Organizer access tokens are rejected by admin routes and vice versa.
+
+| Endpoint                                | Contract / permission                                                                      |
+| --------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `GET /admin/auth/session`               | Boolean active refresh session; no rotation                                                |
+| `POST /admin/auth/login`                | `{ email, password }` returns admin identity, role, access JWT and distinct refresh cookie |
+| `POST /admin/auth/refresh`              | Rotate admin refresh; 8-hour absolute session, 10-minute access JWT                        |
+| `POST /admin/auth/logout`               | Revoke admin session and cookie                                                            |
+| `GET /admin/me`                         | Current active admin; password excluded                                                    |
+| `GET /admin/overview`                   | Platform organization/event/registration and moderation counts; all admin roles            |
+| `GET /admin/organizations`              | `page`, `pageSize`, `search`, `status` (all/active/suspended); all admin roles             |
+| `GET /admin/events`                     | `page`, `pageSize`, `search`, `moderationStatus` (all/clear/taken_down); all roles         |
+| `GET /admin/audit`                      | Paginated decisions; all roles; no update/delete endpoints                                 |
+| `PATCH /admin/organizations/:id/status` | Owner only; `{ status: active or suspended, reason }`                                      |
+| `PATCH /admin/events/:id/moderation`    | Owner/moderator; `{ status: clear or taken_down, reason }`                                 |
+
+Reasons must contain 10-1000 trimmed characters. Status changes and audit rows share a transaction. Suspension revokes organization sessions and conflicts with in-flight registration via an organization write fence. Takedown increments event revision and blocks public reads, uploads, registration and organizer republishing. Clearing moderation preserves the organizer's publication state. Restoration never silently recreates revoked sessions. Admin roles/activation are checked from the database on every protected request.
+
+## File upload protocol
+
+1. Configure a `file` field with `acceptedTypes` (subset of application/pdf, image/jpeg, image/png, image/webp), `maxFileSizeMB` (integer 1-5) and `required`.
+2. `POST /public/events/:slug/files/:fieldId` with multipart `file`, valid Origin and CSRF. Only available published events/fields accept uploads. The response is `{ token, name, bytes, mime }`; an HttpOnly upload-session cookie binds the reference to this browser.
+3. Submit that opaque 64-hex token as the answer for the field. URLs and fabricated, expired, already-claimed, foreign-field/event/browser references fail validation. Registration atomically claims attachments with seat allocation; an identical idempotent retry returns the original result.
+4. Organizer participant details expose a historical file snapshot `{ fileId, name, mime, bytes }`. `GET /events/:eventId/participants/:participantId/files/:fileId` requires the owning organization and returns an attachment, never a public storage URL.
+
+Unclaimed references expire after two hours. Server cleanup runs every 15 minutes; `npm run uploads:cleanup` runs it explicitly. Per-IP limits, one file/request, a 5 MB parser cap, field-specific limits, a session upload cap and atomic workspace byte quotas bound storage. A failed/rejected registration consumes no seat and does not claim the file. Expired cleanup uses a database claim to avoid deleting an attachment that a registration is concurrently claiming. Shared definitions cap gallery images at 12 and require image descriptions; promotional video URLs require HTTPS. List-query objects are strict: unsupported keys/objects and oversized page sizes return 422.
+
+Public tickets include the event display timezone and a status of confirmed, cancelled or unavailable. Unavailable covers organization suspension and event takedown; historical ticket details remain accessible to the bearer. Private MongoDB registration identifiers, contact details and moderation reasons are excluded.

@@ -1,55 +1,51 @@
 # Verification record
 
-Local work on 9 December 2026. This record distinguishes executed checks from implementation and external-service assumptions. The original six-page assignment and the supplied Eventora brief informed the requirement ledger. The user's later JavaScript instruction supersedes the initial TypeScript choice.
+Re-audited locally on **11 December 2026** against every individual requirement in the original six-page assignment PDF and the supplied Eventora brief. All six rendered pages were inspected. The user's JavaScript/JSX instruction governs implementation. [REQUIREMENTS.md](REQUIREMENTS.md) maps each core and bonus criterion to implementation and evidence; the evaluator determines the score.
 
-## Executed
+## Final executed checks
 
-Follow-up on 10 December 2026: fixed development origin handling so `localhost` and `127.0.0.1` share the configured protocol and port in the allowlist. CORS and CSRF use the same policy; production remains restricted to `WEB_URL`. `npm run lint`, all 36 API/shared tests, and `npm run build` passed. The targeted Playwright localhost signup/session-refresh test passed. Its first run reached another project's IPv6 localhost listener; the test now explicitly resolves localhost to the IPv4 listener used by its isolated Vite server. The running demo was verified on port 5180 because another project occupies 5173; API health and the public demo endpoint both returned 200.
+| Check                              | Actual result and boundary                                                                                                                                                                                                |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run lint`                     | Passed, zero warnings                                                                                                                                                                                                     |
+| `npm run format:check`             | Passed                                                                                                                                                                                                                    |
+| `npm test`                         | **51 passed**, four suites; real isolated MongoDB replica sets, API/security/shared validation and a real local SMTP sandbox                                                                                              |
+| `npm run test:e2e`                 | **6 passed**, isolated API/MongoDB/Vite and Chromium; product APIs are exercised end to end                                                                                                                               |
+| `npm run build`                    | Passed: API/shared JavaScript syntax checks and Vite production bundle                                                                                                                                                    |
+| `npm audit --audit-level=moderate` | Zero known vulnerabilities at check time                                                                                                                                                                                  |
+| JavaScript-only application        | No application `.ts`, `.tsx` or `tsconfig` files; dependencies may contain their own declarations                                                                                                                         |
+| `npm run ui:review`                | **25 screens**, desktop axe WCAG-tagged checks and five widths (360, 390, 768, 1024, 1440); zero reported axe violations, page overflows or uncaught browser errors                                                       |
+| `npm run db:audit`                 | Consistent snapshot: 3 fictional organizations, 7 events, 9 categories and 143 registrations; zero tenant-reference/orphan/counter errors; actual participant query uses the intended compound index without a SORT stage |
+| `npm run integrations:verify`      | Both external SMTP and Cloudinary **not configured**; no live calls made                                                                                                                                                  |
+| Walkthrough                        | Completed captioned 1440x1000 WebM, **219.8 seconds (3:40)** verified from media metadata; representative frames reviewed; zero captured browser errors                                                                   |
 
-| Check                              | Evidence and boundary                                                                                                                      |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `npm run lint`                     | Passed with zero warnings; JavaScript and React Hook rules enabled                                                                         |
-| `npm test`                         | 25 tests passed across API integration and shared-definition suites; real temporary MongoDB replica set                                    |
-| `npm run test:e2e`                 | 2 Playwright tests passed against isolated Express/MongoDB/Vite processes, without mocked product APIs                                     |
-| `npm run build`                    | API and shared JavaScript syntax checks passed; Vite production bundle built successfully                                                  |
-| `npm audit --audit-level=moderate` | Zero known vulnerabilities in the installed lockfile at check time                                                                         |
-| JavaScript conversion              | No `.ts`, `.tsx` or `tsconfig` application files; no direct TypeScript dependencies or typecheck scripts                                   |
-| Demo seed                          | Executed twice; upserts preserve existing configurations and avoid duplicate demo rows; dedicated `_demo` database guard enforced          |
-| Screenshots                        | Ten screenshots captured from the seeded database without uncaught browser page errors; desktop and mobile artifacts in `docs/screenshots` |
+Machine-readable evidence: [UI review](ui-review.json), [database audit](database-audit.json), [integration diagnostics](integration-diagnostics.json), [recording metadata](demo-recording.json). Tracked screenshots contain fictional demo data only. Bearer-ticket screenshots, generated passwords, uploaded files, logs, browser traces and the video remain under ignored `.local` or test-output directories.
 
-## Critical behavior covered
+## Functional, integration and security coverage
 
-API/shared tests cover password hashing and field exclusion; invalid credentials; token expiry/refresh; logout revocation; refresh-token replay; origin and CSRF rejection; stable CSRF across tabs; NoSQL-shaped input; private drafts; cancelled draft privacy; all relevant foreign-organization access paths; save revision conflicts; ticket prerequisites; stored section configuration; runtime dynamic field types/options/min/max; unknown answers; duplicate normalized emails; changed idempotency payloads; retry safety; invalid/foreign ticket selection; category and overall concurrent capacity claims; **six simultaneous requests for one final seat**; historical field labels after editing; capacity reduction safeguards; retained participants; filtered and authorized CSV; formula escaping; opening/closing/manual-close/unpublish/cancel states; QR downloads; email failure; and successful delivery retry through a **local SMTP server** without duplicating a message or seat.
+The existing core suites retain tenant-isolation checks, password hashing/projection checks, login/refresh/expiry/logout/replay checks, cross-tab CSRF, hostile-origin rejection, NoSQL-shaped input rejection, private drafts and previews, revision conflicts, publication prerequisites, capacity edits, normalized-email uniqueness, idempotency mismatches and retries, historical label snapshots, filtered tenant-scoped CSV and formula escaping. Concurrent requests for the final event/category seat leave counters and participant rows consistent. Registration, counters, file claims and the outbox share sequential operations in one MongoDB transaction.
 
-The primary browser test covers organization signup → three-step event wizard → template/accent/hero customization → add and reorder a speaker section → custom form field → free ticket setup → publish → registration from a separate visitor context → actual delivery-failure notice → QR download → participant detail/search → filtered CSV download → responsive public and editor layouts → unsaved-change dialog. A second test checks authentication layouts and unavailable public pages.
+Added tests cover separate organizer/admin audiences, password exclusion, owner/moderator/auditor RBAC, live disable/role checks, refresh replay, strict pagination/projections, suspension/session revocation/reactivation, takedown/restoration/audit and preservation of registrations. Concurrent moderation and suspension requests race registrations while preserving allocation integrity. Moderated or suspended event tickets report unavailable rather than confirming an active event.
 
-The public page, editor, and login are checked for page overflow at 360, 390, 768, 1024 and 1440 CSS pixels. Scrollable participant tables and tab strips intentionally scroll within their own regions. Screenshots support visual inspection, not exhaustive device testing.
+File tests cover successful private upload, transactional claim and snapshots, idempotent replay, byte-exact authorized download, foreign-tenant rejection, cross-browser/event/field references, expiry, cleanup and quota. Forged tokens, executables, active PDF directives, MIME mismatches, forbidden formats, oversized content and missing CSRF are rejected without allocating a seat. Cloudinary contract tests check stream options, safe metadata, signature validation, unavailable configuration and provider failure. These are adapter tests, not live Cloudinary proof.
 
-## Accessibility
+A real local SMTP server exercises initial transport failure followed by successful retry without duplicating a participant, seat or message. Provider acceptance does not establish inbox arrival. No external recipient was contacted during the demonstration recording.
 
-`node scripts/audit-demo.js` passed with zero reported violations on login, dashboard, landing editor (including its preview iframe), form editor, tickets, participants and the public event. The latest machine-readable results are in `docs/accessibility-audit.json`. Contrast and pointer-target findings were addressed and the audit rerun. This is an automated desktop review; manual screen-reader, keyboard drag and full WCAG 2.2 AA conformance are not established.
+## Browser and visual coverage
 
-## Fixes found through verification
+The core browser workflow covers organization signup, three-step wizard, template/hero customization, speaker section editing, actual pointer and keyboard drag-and-drop, saved order after reload, custom validation, tickets/capacity, publication, anonymous registration, actual email failure feedback, QR download, participant details/search and CSV. Additional browser tests cover two gallery images/lightbox navigation, a promotional video link, required private files, rejected-file retry, attachment download, admin pagination, suspend/reactivate, take down/restore, unavailable-ticket feedback, audit entries and read-only auditor access.
 
-- Date formatting with time options now uses `Intl.DateTimeFormat`.
-- Successful draft creation clears the dirty guard before navigating.
-- Auth context and hooks are separated so development refreshes preserve provider identity.
-- Hidden file inputs retain one-pixel dimensions and no longer overflow desktop editor pages.
-- Preview viewports render at their actual device widths inside a scaled iframe using the shared page renderer.
-- CSRF tokens remain stable across tabs; Web Locks serialize refresh rotation between tabs.
-- Email-processing failures after commit cannot reverse registration success.
-- Model indexes finish initializing before the API accepts requests.
-- Required numeric fields reject empty input and nonnumeric values.
-- Low-contrast status and helper text and undersized editor controls were refined from measured accessibility findings.
+Other checks exercise unsaved changes, concurrent multi-tab session restoration, equivalent localhost origins, real loading skeletons/button pending states, an empty workspace and network-error recovery. The screen review includes auth, organization settings, all wizard steps, every event editor, preview/public/confirmation, unavailable/not-found states and all admin sections. Desktop and mobile screenshots were visually inspected. Participant tables and tab strips scroll within their own containers.
 
-## External or unexecuted
+The refinement removed duplicate event headings, sidebar promotions and unnecessary copy; standardized spacing and navigation; added the missing past-event list; improved file/media feedback; contained mobile table overflow; and corrected measured status/toast/control contrast. Preview and public pages still use the same renderer. Tickets retain/display the event timezone, with a legacy fallback.
 
-- Real SMTP/provider credentials and inbox arrival: **not verified**. A local SMTP sandbox verifies transport and retry handling; an SMTP acceptance is not proof of inbox delivery.
-- Cloudinary upload/transform provider: **not verified**, credentials absent. MIME/signature validation and the configuration-unavailable response are implemented.
-- Docker runtime: **not verified**; Docker daemon was unavailable and the installed CLI did not provide a working Compose subcommand. A native local replica set was used instead. Compose and Dockerfile are supplied for review.
-- Cloud deployment, DNS, HTTPS proxy/cookie behavior, backups, monitoring and hosted GitHub Actions: **not executed**.
-- Manual screen-reader review, complete keyboard-drag verification, offline/slow-network behavior, extreme event load and multi-process rate limits: **not verified**.
-- Platform admin panel, participant file uploads and video/gallery bonuses: **deferred**.
-- Submission video: walkthrough script prepared; video not recorded/uploaded. GitHub publication, reviewer access and submission form: **not performed**.
+## Remaining limitations and external verification
 
-Vite emits two warnings about misplaced pure annotations in upstream Zod comments; the build succeeds and the application does not suppress these warnings. No claims of production readiness follow from local checks alone.
+- **External SMTP authentication and inbox arrival:** credentials absent. Only the real local sandbox and retry behavior are verified. The diagnostic `--live` option can verify configured SMTP connection/authentication without sending mail.
+- **Live Cloudinary upload/deletion:** credentials absent. Contract/failure tests pass; the diagnostic `--live` option can upload and remove a temporary image when configured.
+- **Accessibility:** automated axe, responsive layout, selected keyboard interaction and visual review passed. Manual assistive-technology testing and complete WCAG 2.2 AA conformance are not established.
+- **Infrastructure:** native local replica-set execution is verified. Docker runtime, cloud deployment, proxy/HTTPS production cookies, backups/restore, monitoring, hosted CI and production load have not been executed. No deployment or Git push was requested.
+- **Private storage:** the implementation assumes one shared API filesystem and persistent private storage. Multi-node object storage, antivirus scanning and deployment-specific retention policy remain operational decisions. Signature checks and conservative active-PDF rejection are not malware scanning.
+- **Scaling:** rate limits are process-local; large ticket drops and horizontal deployment need shared limits and load testing. Escaped search is bounded to a tenant, not a full-text search service. Admin audit immutability is enforced by the application, not an external WORM service.
+- **Submission:** a local captioned video is complete; narration, external hosting, GitHub publication and submission to the assignment recipient have not been performed.
+
+No application core or bonus feature is intentionally deferred. This report records local evidence and does not certify production readiness or guarantee 110/110 marks. Vite reports two upstream Zod pure-annotation warnings; the production build succeeds.

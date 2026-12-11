@@ -1,0 +1,13 @@
+{
+  "checkedAt": "2026-12-11T15:39:34.530Z",
+  "smtp": {
+    "configured": false,
+    "status": "not-configured",
+    "scope": "Connection and authentication only; inbox delivery requires a recipient test."
+  },
+  "cloudinary": {
+    "configured": false,
+    "status": "not-configured",
+    "scope": "Temporary image upload and deletion only when --live is provided."
+  }
+}

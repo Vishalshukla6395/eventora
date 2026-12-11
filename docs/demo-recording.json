@@ -1,0 +1,11 @@
+{
+  "recordedAt": "2026-12-11T05:45:42.538Z",
+  "status": "complete",
+  "durationSeconds": 219.8,
+  "format": "WebM, 1440x1000, captioned, no audio",
+  "path": ".local/eventora-demo.webm",
+  "externalSMTP": "disabled",
+  "browserErrors": [],
+  "recordingWallSeconds": 222,
+  "durationVerification": "WebM metadata read with Playwright-bundled FFmpeg"
+}
