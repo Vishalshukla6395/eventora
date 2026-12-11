@@ -10,6 +10,11 @@
   "engines": {
     "node": ">=22.12.0"
   },
+  "config": {
+    "mongodbMemoryServer": {
+      "disablePostinstall": true
+    }
+  },
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,magenta \"npm run dev -w @eventora/api\" \"npm run dev -w @eventora/web\"",
     "build": "npm run build --workspaces --if-present",

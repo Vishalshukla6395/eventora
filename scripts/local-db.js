@@ -20,7 +20,7 @@ if (!existsSync('apps/api/.env')) {
   );
 }
 console.info(
-  'Local persistent MongoDB replica set ready on port 27017. Database: eventora_demo. Keep this command running.',
+  `Local persistent MongoDB replica set ready on port ${new URL(uri).port}. Database: eventora_demo. Keep this command running.`,
 );
 const stop = async () => {
   await replica.stop({ doCleanup: false });
