@@ -20,13 +20,13 @@ Homepage: leave unset until an actual deployment exists. Do not use a localhost 
 
 ## Exact remaining submission steps
 
-1. Create an empty GitHub repository named `eventora` under the intended owner. Do not initialize another README, license or .gitignore. Choose public visibility, or invite the reviewer GitHub ID supplied in the assignment email if private. Add the description and topics above.
-2. Publish the existing local history. The verified branch is `master`, and no remote is currently configured. Replace `<owner>` below with the actual GitHub owner:
+1. Confirm the intended repository, visibility and reviewer access. This checkout already has an `origin` remote; reuse it if it is the submission repository. Choose public visibility, or invite the reviewer GitHub ID supplied in the assignment email if private. Add the description and topics above. Remote visibility and reviewer access were not rechecked during the scoped correction pass.
+2. Publish the reviewed local corrections. The current branch is `main` and `origin` is configured. Check its destination before pushing:
 
    ```powershell
    git status --short
-   git remote add origin https://github.com/<owner>/eventora.git
-   git push -u origin master
+   git remote get-url origin
+   git push -u origin main
    ```
 
    These commands are prepared for the repository owner; no push has been performed. Preserve the existing commit history.

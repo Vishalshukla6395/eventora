@@ -17,25 +17,26 @@ Password minimum 10 characters, maximum 72 UTF-8 bytes due to bcrypt. Refresh li
 
 ## Private resources
 
-| Endpoint                                       | Input / output                                                                             |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `GET /auth/me`                                 | Current organization, excluding password hash                                              |
-| `PUT /organizations/me`                        | `{ name, phone, logo, description }`; login email is immutable                             |
-| `GET /dashboard`                               | Database counts, 30-day UTC trend, recent participants and upcoming/past events            |
-| `GET /events`                                  | `page`, `pageSize` (1–100), `search`, `status` → paginated events, excludes editor payload |
-| `POST /events`                                 | EventInput → draft event                                                                   |
-| `GET /events/:eventId`                         | `{ event, tickets }`; also serves authenticated preview                                    |
-| `PUT /events/:eventId`                         | `{ revision, input: EventInput }`; stale revision returns 409                              |
-| `POST /events/:eventId/actions`                | `{ action: publish / unpublish / open / close / cancel }`                                  |
-| `DELETE /events/:eventId`                      | Only events without registrations                                                          |
-| `GET /events/:eventId/analytics`               | Counts, ticket breakdown and 30-day UTC trend                                              |
-| `POST /events/:eventId/tickets`                | `{ name, description?, capacity }`; at most 30 categories                                  |
-| `PUT /events/:eventId/tickets/:ticketId`       | Same payload; capacity cannot go below allocated seats                                     |
-| `DELETE /events/:eventId/tickets/:ticketId`    | Only unused categories; published event retains at least one                               |
-| `GET /events/:eventId/participants`            | `page`, `pageSize`, `search`, `ticketId`, `from`, `to`, `sort` (newest/oldest/name)        |
-| `GET /events/:eventId/participants/export`     | Same filters; streams all matching participants to CSV, independent of current page        |
-| `POST /events/:eventId/participants/:id/email` | Retry failed delivery, at most once a minute                                               |
-| `POST /media`                                  | Multipart `file`; JPEG/PNG/WebP, 5 MB, validated MIME and signatures; requires Cloudinary  |
+| Endpoint                                       | Input / output                                                                                  |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `GET /auth/me`                                 | Current organization, excluding password hash                                                   |
+| `PUT /organizations/me`                        | `{ name, phone, logo, description }`; login email is immutable                                  |
+| `GET /dashboard`                               | Database counts, 30-day UTC trend, recent participants and upcoming/past events                 |
+| `GET /events`                                  | `page`, `pageSize` (1–100), `search`, `status` → paginated events, excludes editor payload      |
+| `POST /events`                                 | EventInput → draft event                                                                        |
+| `GET /events/:eventId`                         | `{ event, tickets }`; also serves authenticated preview                                         |
+| `PUT /events/:eventId`                         | `{ revision, input: EventInput }`; stale revision returns 409                                   |
+| `POST /events/:eventId/actions`                | `{ action: publish / unpublish / open / close / cancel }`                                       |
+| `DELETE /events/:eventId`                      | Only events without registrations                                                               |
+| `GET /events/:eventId/analytics`               | Counts, ticket breakdown and 30-day UTC trend                                                   |
+| `POST /events/:eventId/tickets`                | `{ name, description?, capacity }`; at most 30 categories                                       |
+| `PUT /events/:eventId/tickets/:ticketId`       | Same payload; capacity cannot go below allocated seats                                          |
+| `DELETE /events/:eventId/tickets/:ticketId`    | Only unused categories; published event retains at least one                                    |
+| `GET /events/:eventId/participants`            | `page`, `pageSize`, `search`, `ticketId`, `from`, `to`, `sort` (newest/oldest/name)             |
+| `GET /events/:eventId/participants/export`     | Same filters; streams all matching participants to CSV, independent of current page             |
+| `POST /events/:eventId/participants/:id/email` | Retry failed delivery, at most once a minute                                                    |
+| `POST /media`                                  | Authenticated multipart `file`; JPEG/PNG/WebP, 5 MB, MIME/signature checks; local or Cloudinary |
+| `GET /media/assets/:id`                        | Public local artwork bytes by opaque 64-hex ID; no directory listing or arbitrary paths         |
 
 Pagination result: `{ items, pagination: { page, pageSize, total, totalPages, hasNext, hasPrevious } }`. Search is case-insensitive escaped literal matching. Participant date filters are inclusive UTC calendar days. Event sorting is newest creation first. Participant secondary ID sort stabilizes pagination.
 
@@ -53,7 +54,11 @@ Pagination result: `{ items, pagination: { page, pageSize, total, totalPages, ha
 }
 ```
 
-Answers must match the actual stored form; unknown fields are rejected. A required full name and email are fixed identity fields. Checkbox answers are arrays, numeric answers are validated/coerced, and optional empty values are omitted. The configured options, required constraints and min/max rules are enforced server-side.
+Answers must match the actual stored form; unknown fields are rejected. Email stays required and email-typed for confirmation and event/email uniqueness. Full name can be optional or removed; if present its identity type is short text, and missing names display as “Attendee”. Labels/help remain editable and historical snapshots are preserved. Checkbox answers are arrays, numeric answers are validated/coerced, and optional empty values are omitted. The configured options, required constraints and min/max rules are enforced server-side.
+
+Organization signup/profile, event/landing contacts and dynamic phone fields use the same shared format: 7–15 digits, optional leading `+`, spaces, parentheses and hyphens, at most 25 characters after trimming. Organization phones are required; event/landing contact phones accept an empty string. Invalid values return 422.
+
+`MEDIA_PROVIDER=auto` selects Cloudinary only with complete credentials, otherwise local storage; explicit `local` and `cloudinary` are supported. Local image URLs are stable same-origin `/api/v1/media/assets/:id` paths and persist with MongoDB metadata and the media directory. Unknown/missing files return 404. Artwork is public; participant attachments never use this route. Relative image paths are limited to this exact opaque asset format; promotional video links still require HTTPS.
 
 Success returns 201 with registration ID, event/ticket names, a secret QR token and actual email status. Replaying the same key with identical payload returns the same registration with 200, even if the event has since closed. Reusing a key with changed payload returns 409. One normalized email per event; the same email may attend different events. Ticket and event capacity writes, snapshot insertion and outbox insertion share one transaction. Delivery follows commit.
 

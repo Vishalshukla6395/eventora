@@ -4,6 +4,10 @@
 
 Express modules separate transport, validation and persistence from business operations. A workspace package owns discriminated landing section contracts, form definitions and validation. React renders the exact same landing and form components in editor and public routes. This limits preview drift.
 
+The same phone schema validates organization signup/profile, event/landing contacts and dynamic phone answers on both client and API: 7–15 digits, a leading optional plus, spaces/parentheses/hyphens, and at most 25 trimmed characters. Contact phones may be empty; organization phones are required. This is syntax validation, not ownership verification.
+
+Email collection is mandatory because confirmations, retries and event/email uniqueness depend on it. Its type/required state cannot change, while its label/help can. Full name is optional/removable/restorable and relabelable; its stable `fullName` ID remains short text to preserve ticket and participant-name semantics. Missing names display “Attendee”, without substituting a private email. Other field types/options remain customizable; historical answer snapshots retain the labels/types submitted at registration.
+
 ### Language amendment — 9 December 2026
 
 The user explicitly requested JavaScript instead of TypeScript after clarification that the PDF leaves the language open. All source, scripts, tests and configuration use JavaScript/JSX. Zod owns runtime request and business validation; ESLint, Node syntax checks, integration tests, browser tests and Vite builds replace the earlier TypeScript check. The original foundation commit accurately records the initial approach; later commits reflect the requested change.
@@ -18,7 +22,7 @@ Events store overall capacity and allocation count, plus bounded page/form confi
 
 ## ADR 004 — Explicit publication and registration states
 
-Publication (draft/published/unpublished/cancelled) and registration switch (open/closed), windows, event end and capacities are separate. Publishing validates essential event data, identity fields, at least one available category, a hero and registration section. Private draft previews use tenant-authenticated endpoints. Deletion is allowed only without registrations; cancellation preserves participants.
+Publication (draft/published/unpublished/cancelled) and registration switch (open/closed), windows, event end and capacities are separate. Publishing validates essential event data, mandatory email collection, at least one available category, a hero and registration section. Private draft previews use tenant-authenticated endpoints. Deletion is allowed only without registrations; cancellation preserves participants.
 
 ## ADR 005 — Delivery outbox
 
@@ -77,3 +81,11 @@ The session check and refresh rotation share a browser lock, including initial p
 The visual review removed duplicate event titles and repeated promotional copy, replaced a dashboard promotion with actual past events, standardized event editor headings, corrected organization/event breadcrumb classification, contained participant table overflow and refined status/toast/preview contrast. Gallery images use descriptions, lazy thumbnails and a keyboard-dismissible lightbox. Promotional videos are external links with explicit visitor activation. New admin navigation adapts to two-column links on narrow screens; tables scroll inside their container. Screen evidence is recorded in ui-review.json; automated axe checks are not a screen-reader certification.
 
 Ticket snapshots retain the event display timezone alongside the start timestamp. Legacy tickets fall back to the stored event timezone. Public ticket views report unavailable for suspended organizations or moderated events, retain historical details and avoid displaying a successful confirmation notice. Cancellation remains a separate state. Internal registration IDs are excluded from the public ticket projection.
+
+## Public image storage
+
+The existing MediaAsset record now identifies local or Cloudinary storage, MIME type and byte size. `MEDIA_PROVIDER=auto` chooses Cloudinary with complete credentials and local storage otherwise; explicit provider selection is available. Cloudinary errors never cause a silent provider switch. Existing Cloudinary URLs/records remain valid.
+
+Authenticated, tenant-owned uploads accept matching JPEG/PNG/WebP MIME signatures up to 5 MB and the existing 500-image workspace limit. Local files use exclusive writes, random 256-bit names and a directory outside the web root. Metadata failures remove the staged file. `MEDIA_DIRECTORY` resolves from the repository root independently of the startup working directory. Public reads look up a strictly formatted opaque ID in metadata and return a fixed raster content type with nosniff; missing metadata/files return 404. No directory is mounted, no user-supplied filename is used, and no public write/delete route exists.
+
+Artwork is intended for publication and is public independently of event publication/moderation state; it must never hold private participant documents. Those retain their separate session-bound, tenant-protected registration-file flow. Uploaded artwork paths are the only allowed relative image URLs; video links remain HTTPS-only. Serve `/api` on the frontend origin and persist both media files and MongoDB metadata. Local files retain original bytes without resizing or antivirus scanning. Horizontal hosting needs a shared persistent filesystem or Cloudinary; unused artwork is not automatically deleted.

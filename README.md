@@ -64,10 +64,10 @@ Set a random `JWT_SECRET` with at least 32 characters, and use `mongodb://127.0.
 
 Mailpit's sandbox inbox is http://127.0.0.1:8025. Set `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, and leave SMTP credentials empty to exercise email delivery locally. Mailpit accepts messages without sending to actual recipients.
 
-### External integrations
+### Email and image storage
 
 - **Email:** configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`. With no SMTP server, registration still succeeds and the UI reports that confirmation email is unavailable. Retry from the participant row or run `npm run email:retry`.
-- **Images:** configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. Upload JPEG/PNG/WebP images up to 5 MB. Signature checks and Cloudinary image decoding limit accepted content. HTTPS image URLs work independently of Cloudinary. SVG uploads and arbitrary file types are rejected.
+- **Images:** uploads work without external credentials. `MEDIA_PROVIDER=auto` uses Cloudinary when all three `CLOUDINARY_*` credentials are present, otherwise local disk. Set `MEDIA_PROVIDER=local` or `cloudinary` to choose explicitly. Local artwork is stored under `MEDIA_DIRECTORY` (default `.local/event-images`, relative to the repository root) with random filenames and MongoDB metadata, and served through `/api/v1/media/assets/:id`. JPEG/PNG/WebP uploads are limited to 5 MB and checked against MIME signatures; SVG is rejected. Cloudinary additionally decodes/resizes images. HTTPS image URLs remain supported. Configured Cloudinary failures are reported rather than silently switching providers.
 - Environment reference: [apps/api/.env.example](apps/api/.env.example), [apps/web/.env.example](apps/web/.env.example). Never expose server secrets through a `VITE_` variable.
 
 If the default application ports are occupied, change `PORT` and `WEB_URL` in `apps/api/.env`. For a changed API port, set `API_PROXY_TARGET` in the shell running Vite (for example, `$env:API_PROXY_TARGET="http://127.0.0.1:4102"` in PowerShell). Keep the database helper running and use its generated `MONGODB_URI`; do not substitute a standalone MongoDB connection.
@@ -77,7 +77,7 @@ If the default application ports are occupied, change `PORT` and `WEB_URL` in `a
 1. Sign up with organization name, email, phone and password; add a logo/description during signup or profile setup.
 2. Create an event with the three-step wizard. Save incomplete details as a draft.
 3. Design the landing page: add any of ten section types, edit headings and content, upload images, change template, accent and typography, duplicate/remove/reorder sections. Use drag handles, keyboard dragging, or up/down buttons.
-4. Build the form with short/long text, email, phone, number, dropdown, radio, checkbox, date and private file-upload fields. Presets and min/max rules are available. Full name and email remain required identity fields.
+4. Build the form with short/long text, email, phone, number, dropdown, radio, checkbox, date and private file-upload fields. Presets and min/max rules are available. Email remains required for confirmation delivery and duplicate detection; its label/help are editable. Full name can be relabeled, optional, removed or restored through its preset. Its stable identity ID retains a short-text type; when no name is supplied, tickets display “Attendee” without exposing the email address.
 5. Add free ticket categories, overall capacity and optional opening/closing dates.
 6. Preview the saved page privately, publish and share its human-readable URL.
 7. Visitors choose a category and register. A confirmation screen displays the actual email status and a downloadable QR ticket.
@@ -178,11 +178,12 @@ flowchart LR
   API -.-> Shared
   API --> Database[("MongoDB replica set")]
   API --> Files["Private attachment storage"]
+  API --> Artwork["Local public artwork storage"]
   API -.-> Mail["SMTP outbox delivery"]
   API -.-> Images["Cloudinary images"]
 ```
 
-SMTP and Cloudinary are optional external integrations. Registration correctness depends on the database transaction; email delivery occurs after commit.
+SMTP and Cloudinary are optional external integrations. Images default to local storage when Cloudinary credentials are absent. Registration correctness depends on the database transaction; email delivery occurs after commit.
 
 ### Database relationships
 
@@ -219,14 +220,14 @@ The final local audit on **11 December 2026** recorded:
 
 | Check                                 | Result                                                                               |
 | ------------------------------------- | ------------------------------------------------------------------------------------ |
-| API and shared contracts              | **51 tests passed**                                                                  |
-| Full-stack Chromium workflows         | **7 tests passed**                                                                   |
+| API and shared contracts              | **57 tests passed**                                                                  |
+| Full-stack Chromium workflows         | **8 tests passed**                                                                   |
 | Screen review                         | **25 screens**, five viewport widths; zero reported axe violations or page overflows |
 | Lint, formatting and production build | Passed                                                                               |
 | Dependency audit                      | Zero known audited vulnerabilities at check time                                     |
 | Clean reviewer setup                  | Install, database bootstrap, repeat seed and both generated-account logins passed    |
 
-Automated accessibility checks do not establish complete WCAG conformance. External provider and infrastructure boundaries are recorded in [VERIFICATION.md](docs/VERIFICATION.md).
+The correction pass reruns API/browser and quality checks; the screen-review and clean-setup results are retained from the earlier same-day audit. Automated accessibility checks do not establish complete WCAG conformance. External provider and infrastructure boundaries are recorded in [VERIFICATION.md](docs/VERIFICATION.md).
 
 ## Quality checks
 
@@ -265,6 +266,8 @@ A hosted deployment is not included. The local walkthrough is complete; reposito
 - No payment gateway: every ticket is free.
 - All assignment core and bonus feature groups are implemented; individual coverage and verification boundaries are listed in [REQUIREMENTS.md](docs/REQUIREMENTS.md).
 - External SMTP and Cloudinary credentials are absent in this workspace. SMTP is exercised against a real local sandbox. Cloudinary request options, metadata, MIME rejection and provider failures have contract tests; a live Cloudinary round trip is not claimed.
+- Local artwork uploads and anonymous rendering are tested without provider credentials. Keep the MongoDB metadata and `MEDIA_DIRECTORY` together on persistent storage; serve `/api` through the same origin as the frontend. Artwork is public even when its event is a draft, so upload only material intended for publication. Participant files use a separate private store. Local artwork retains original bytes, has a 500-image workspace limit, and has no automatic resizing, malware scanning or unused-artwork cleanup.
+- Organization signup/profile, event contact and dynamic registration phones share a 7–15 digit format rule with optional leading `+`, spaces, parentheses and hyphens. Event/landing contact phones can be empty; organization phones are required. This validates syntax, not phone ownership or deliverability.
 - No password recovery, email ownership verification, organization teams, staff QR check-in, consent automation or cancellation notification service.
 - The QR token is a private ticket-view credential; it is not an anti-sharing check-in system.
 - No autosave; explicit saves show dirty/pending/saved states and revision conflicts.
