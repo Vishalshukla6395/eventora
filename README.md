@@ -17,7 +17,7 @@ npm ci
 npm run db:local
 ```
 
-Keep that terminal open. The local helper downloads a MongoDB binary on first use, starts a **persistent, local development replica set** on port 27017, and creates an ignored `apps/api/.env` with random session and demo secrets if the file does not already exist. The first download can take several minutes. It uses the dedicated `eventora_demo` database and stores local data under `.local/mongodb`. Do not run it against an occupied MongoDB port.
+Keep that terminal open. The local helper downloads a MongoDB binary on first use, starts a **persistent, local development replica set** on port 27017, and creates an ignored `apps/api/.env` with random session and demo secrets if the file does not already exist. Installation skips the dependency's unused MongoDB postinstall download. The helper and tests download their pinned MongoDB 8.0.17 binary when needed; the first download can take several minutes. It uses the dedicated `eventora_demo` database and stores local data under `.local/mongodb`. Do not run it against an occupied MongoDB port.
 
 In another terminal at the repository root:
 
@@ -50,6 +50,8 @@ Mailpit's sandbox inbox is http://127.0.0.1:8025. Set `SMTP_HOST=127.0.0.1`, `SM
 - **Email:** configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`. With no SMTP server, registration still succeeds and the UI reports that confirmation email is unavailable. Retry from the participant row or run `npm run email:retry`.
 - **Images:** configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. Upload JPEG/PNG/WebP images up to 5 MB. Signature checks and Cloudinary image decoding limit accepted content. HTTPS image URLs work independently of Cloudinary. SVG uploads and arbitrary file types are rejected.
 - Environment reference: [apps/api/.env.example](apps/api/.env.example), [apps/web/.env.example](apps/web/.env.example). Never expose server secrets through a `VITE_` variable.
+
+If the default application ports are occupied, change `PORT` and `WEB_URL` in `apps/api/.env`. For a changed API port, set `API_PROXY_TARGET` in the shell running Vite (for example, `$env:API_PROXY_TARGET="http://127.0.0.1:4102"` in PowerShell). Keep the database helper running and use its generated `MONGODB_URI`; do not substitute a standalone MongoDB connection.
 
 ## Product workflow
 
@@ -144,6 +146,8 @@ Organizations own sessions and events. Ticket categories, registrations and deli
 Every organizer resource query, mutation, aggregation and export is tenant-scoped. Platform administrator cross-tenant operations require a separate verified administrator session and role. Unknown client organization IDs do not affect ownership. Registration uses sequential transaction operations to conditionally allocate the event and ticket category, create a participant and queue delivery. Unique normalized event/email and event/idempotency-key indexes protect retries and duplicates.
 
 Access tokens are stored in memory. Refresh tokens are hashed at rest and rotated in HttpOnly cookies. Live-session checks revoke existing access tokens on logout. Exact origin checks and matching cookie/header CSRF tokens protect writes, including public registration. Web Locks serialize the session check and refresh rotation across tabs; StrictMode callers share the same restoration promise. Logs omit request bodies, authorization, cookies and QR secrets. React escapes plain text; no custom HTML or executable page configuration is supported. All queries are assembled from whitelisted, validated scalar values; search text is escaped. CSV cells escape quotes and prefix formula-like values.
+
+Final reviewer setup, coverage and remaining submission steps: [docs/SUBMISSION.md](docs/SUBMISSION.md).
 
 ## Quality checks
 

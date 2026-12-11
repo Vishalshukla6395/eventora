@@ -6,7 +6,7 @@ The initial audit found four deferred areas (platform administration, participan
 
 ## Individual requirements
 
-Evidence references: `apps/api/tests/core.test.js` (core security, lifecycle, filters, concurrency and real local SMTP); `apps/api/tests/bonus.test.js` (admin, moderation races, private uploads and Cloudinary contract); `packages/shared/src/contracts.test.js`; `tests/e2e/*.spec.js`; `docs/ui-review.json`. Exact executed results and boundaries are in `docs/VERIFICATION.md`. A provider contract test is not a live provider test.
+Evidence references: `apps/api/tests/core.test.js` (core security, lifecycle, filters, concurrency and real local SMTP); `apps/api/tests/bonus.test.js` (admin, moderation races, private uploads and Cloudinary contract); `packages/shared/src/contracts.test.js`; `tests/e2e/*.spec.js`; `docs/ui-review.json`. `tests/e2e/definitions.spec.js` additionally exercises all nine core form controls, invalid-input recovery, all ten rendered landing sections and persisted answer values in one real browser submission. Exact executed results and boundaries are in `docs/VERIFICATION.md`. A provider contract test is not a live provider test.
 
 | ID    | Assignment requirement                       | Implementation                                                                                  | Verification / boundary                                                                   |
 | ----- | -------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
